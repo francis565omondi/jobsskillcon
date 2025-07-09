@@ -1,4 +1,5 @@
 import { PublicNavbar } from "@/components/public-navbar"
+import { Footer } from "@/components/footer"
 
 export default function PublicLayout({
   children,
@@ -8,8 +9,11 @@ export default function PublicLayout({
   return (
     <>
       <PublicNavbar />
-      <main className="pt-16">
-        {children}
+      <main className="pt-16 min-h-screen flex flex-col">
+        <div className="flex-1">
+          {children}
+        </div>
+        <Footer variant="public" />
       </main>
     </>
   )

@@ -10,8 +10,9 @@ import { Separator } from "@/components/ui/separator"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { useStatusManager, StatusManager } from "@/components/ui/status-notification"
 import { supabase } from "@/lib/supabaseClient"
-import { Footer } from "@/components/footer"
+
 import { AuthNavbar } from "@/components/auth-navbar"
+import { Footer } from "@/components/footer"
 import { 
   Users, 
   Building, 
@@ -220,7 +221,7 @@ export default function OAuthCallbackPage() {
           </Card>
         </div>
         
-        <Footer />
+        <Footer variant="auth" />
       </div>
     )
   }
@@ -341,7 +342,7 @@ export default function OAuthCallbackPage() {
           </div>
         </div>
         
-        <Footer />
+        <Footer variant="auth" />
       </div>
     )
   }
@@ -364,7 +365,7 @@ export default function OAuthCallbackPage() {
         </Card>
       </div>
       
-      <Footer />
+      <Footer variant="auth" />
     </div>
   )
 } 

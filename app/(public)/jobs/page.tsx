@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Footer } from "@/components/footer"
+
 import { GoogleMap } from "@/components/ui/map"
 import { 
   Search, 
@@ -22,9 +22,16 @@ import {
   Share2,
   ChevronDown,
   UserPlus,
+  Bookmark as BookmarkFilled,
 } from "lucide-react"
 import Link from "next/link"
 import { JobsService, type Job } from "@/lib/jobsService"
+import { JobModal } from "@/components/ui/job-modal"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { saveJob, unsaveJob, isJobSaved } from '@/lib/savedJobsService'
+import { useToast } from '@/components/ui/use-toast'
+import { useSession } from '@supabase/auth-helpers-react'
+import { JobCard } from '@/components/ui/job-card'
 
 const SESSION_TIMEOUT = 3 * 60 * 60 * 1000; // 3 hours in ms
 const JOBS_PER_PAGE = 8
@@ -39,6 +46,12 @@ export default function JobsPage() {
   const [currentPage, setCurrentPage] = useState(1)
   const [isLoading, setIsLoading] = useState(true)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
+  const [selectedJob, setSelectedJob] = useState<Job | null>(null)
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const { toast } = useToast()
+  const session = useSession()
+  const userId = session?.user?.id
+  const [savedJobIds, setSavedJobIds] = useState<string[]>([])
 
   useEffect(() => {
     fetchJobs()
@@ -53,6 +66,14 @@ export default function JobsPage() {
     const endIndex = currentPage * JOBS_PER_PAGE
     setDisplayedJobs(filteredJobs.slice(startIndex, endIndex))
   }, [filteredJobs, currentPage])
+
+  useEffect(() => {
+    if (!userId) return
+    (async () => {
+      const ids = await getSavedJobs(userId)
+      setSavedJobIds(ids)
+    })()
+  }, [userId])
 
   const fetchJobs = async () => {
     try {
@@ -183,6 +204,51 @@ export default function JobsPage() {
     }
     // All good, go to apply page
     window.location.href = `/jobs/${jobId}/apply`;
+  }
+
+  const handleViewDetails = (job: Job) => {
+    setSelectedJob(job)
+    setIsModalOpen(true)
+  }
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false)
+    setSelectedJob(null)
+  }
+
+  const handleSave = async (jobId: string) => {
+    if (!userId) {
+      toast({ title: 'Please log in to save jobs', variant: 'destructive' })
+      return
+    }
+    if (savedJobIds.includes(jobId)) {
+      await unsaveJob(jobId, userId)
+      setSavedJobIds(ids => ids.filter(id => id !== jobId))
+      toast({ title: 'Job removed from favorites' })
+    } else {
+      await saveJob(jobId, userId)
+      setSavedJobIds(ids => [...ids, jobId])
+      toast({ title: 'Job saved to favorites' })
+    }
+  }
+
+  const handleShare = async (jobId: string) => {
+    const url = `${window.location.origin}/jobs/${jobId}`
+    if (navigator.share) {
+      try {
+        await navigator.share({ url })
+        toast({ title: 'Job link shared!' })
+      } catch {
+        // user cancelled
+      }
+    } else {
+      try {
+        await navigator.clipboard.writeText(url)
+        toast({ title: 'Job link copied to clipboard!' })
+      } catch {
+        toast({ title: 'Failed to copy link', variant: 'destructive' })
+      }
+    }
   }
 
   // Loading skeleton component
@@ -411,60 +477,14 @@ export default function JobsPage() {
                 <>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {displayedJobs.map((job) => (
-                      <Card key={job.id} className="simple-card hover-lift rounded-2xl border-0 shadow-lg hover:shadow-2xl transition-all duration-300 group">
-                        <CardHeader className="pb-4">
-                          <div className="flex items-start justify-between">
-                            <div className="flex items-center space-x-3">
-                              <div className="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center shadow-lg">
-                                <span className="text-orange-600 font-bold text-sm">
-                                  {job.company.charAt(0)}
-                                </span>
-                              </div>
-                              <div>
-                                <CardTitle className="text-lg font-bold text-gray-900 line-clamp-2 mb-1">{job.title}</CardTitle>
-                                <p className="text-sm text-gray-600 font-medium">{job.company}</p>
-                              </div>
-                            </div>
-                            <div className="flex flex-col items-end gap-2">
-                              <Badge className="bg-blue-100 text-blue-700 border-0 text-xs font-semibold">
-                                <Clock className="w-3 h-3 mr-1" />
-                                {getTimeAgo(job.created_at)}
-                              </Badge>
-                            </div>
-                          </div>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                          <div className="flex items-center justify-between text-sm text-gray-600">
-                            <span className="flex items-center font-medium">
-                              <MapPin className="w-4 h-4 mr-2" />
-                              {job.location}
-                            </span>
-                            <span className="flex items-center">
-                              {getJobTypeBadge(job.type)}
-                            </span>
-                          </div>
-                          
-                          <div className="flex items-center justify-between">
-                            <span className="font-bold text-orange-600 text-lg">{getSalaryDisplay(job)}</span>
-                          </div>
-
-                          <div className="flex items-center gap-2">
-                            <Button 
-                              className="flex-1 bg-orange-600 hover:bg-orange-700 text-white rounded-xl py-3 font-semibold hover:scale-105 transition-all duration-300"
-                              onClick={() => handleApplyNow(job.id)}
-                            >
-                              <UserPlus className="mr-2 h-4 w-4" />
-                              Apply Now
-                            </Button>
-                            <Button variant="outline" size="sm" className="rounded-xl">
-                              <Bookmark className="h-4 w-4" />
-                            </Button>
-                            <Button variant="outline" size="sm" className="rounded-xl">
-                              <Share2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </CardContent>
-                      </Card>
+                      <JobCard
+                        key={job.id}
+                        job={job}
+                        isSaved={savedJobIds.includes(job.id)}
+                        onSave={handleSave}
+                        onShare={handleShare}
+                        onApply={handleApplyNow}
+                      />
                     ))}
                   </div>
 
@@ -541,7 +561,13 @@ export default function JobsPage() {
         </div>
       </section>
 
-      <Footer />
+      {/* Job Details Modal */}
+      <JobModal
+        job={selectedJob}
+        isOpen={isModalOpen}
+        onClose={handleCloseModal}
+        onApply={handleApplyNow}
+      />
     </div>
   )
 } 

@@ -3,19 +3,24 @@
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Mail, Phone, MapPin, Facebook, Twitter, Linkedin, Instagram, Network, MessageCircle } from "lucide-react"
+import { Mail, Phone, MapPin, Facebook, Twitter, Linkedin, Instagram, Network, MessageCircle, Home, Briefcase, User, Settings, Bell, FileText } from "lucide-react"
 import Link from "next/link"
 
-export function Footer() {
+interface FooterProps {
+  variant?: 'public' | 'auth' | 'dashboard' | 'legal'
+  userRole?: 'seeker' | 'employer' | 'admin'
+}
+
+export function Footer({ variant = 'public', userRole }: FooterProps) {
   const [isLoggedIn, setIsLoggedIn] = useState(false)
-  const [userRole, setUserRole] = useState<string | null>(null)
+  const [currentUserRole, setCurrentUserRole] = useState<string | null>(null)
 
   useEffect(() => {
     const session = localStorage.getItem("skillconnect_session")
     if (session) {
       const sessionData = JSON.parse(session)
       setIsLoggedIn(sessionData.isLoggedIn)
-      setUserRole(sessionData.role)
+      setCurrentUserRole(sessionData.role)
     }
   }, [])
 
@@ -33,6 +38,185 @@ export function Footer() {
     return role === "employer" ? "/dashboard/employer/profile" : "/dashboard/seeker/profile"
   }
 
+  // Auth Footer - Simple with logo and copyright
+  if (variant === 'auth') {
+    return (
+      <footer className="bg-black text-white border-t border-gray-800">
+        <div className="container mx-auto px-4 py-6">
+          <div className="flex flex-col items-center space-y-4">
+            {/* Logo */}
+            <Link href="/" className="flex items-center space-x-3 group">
+              <div className="relative">
+                <div className="w-8 h-8 bg-gradient-to-br from-orange-500 to-orange-600 rounded-full flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all duration-300 group-hover:scale-105">
+                  <Network className="w-4 h-4 text-white" />
+                </div>
+                <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-black"></div>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-xl font-bold text-white group-hover:text-orange-400 transition-colors">
+                  SkillConnect
+                </span>
+                <span className="text-xs text-gray-400">Kenya Jobs Marketplace</span>
+              </div>
+            </Link>
+            
+            {/* Copyright */}
+            <div className="text-center">
+              <p className="text-sm text-gray-400">© 2025 SkillConnect. All rights reserved.</p>
+              <p className="text-xs text-gray-500 mt-1">By Blessed Adventures</p>
+            </div>
+          </div>
+        </div>
+      </footer>
+    )
+  }
+
+  // Dashboard Footer - Simple with quick links
+  if (variant === 'dashboard') {
+    const dashboardLinks = {
+      seeker: [
+        { href: "/dashboard/seeker", label: "Dashboard", icon: Home },
+        { href: "/dashboard/seeker/applications", label: "Applications", icon: FileText },
+        { href: "/dashboard/seeker/saved-jobs", label: "Saved Jobs", icon: Briefcase },
+        { href: "/dashboard/seeker/profile", label: "Profile", icon: User },
+        { href: "/dashboard/seeker/notifications", label: "Notifications", icon: Bell },
+        { href: "/dashboard/seeker/settings", label: "Settings", icon: Settings },
+      ],
+      employer: [
+        { href: "/dashboard/employer", label: "Dashboard", icon: Home },
+        { href: "/dashboard/employer/jobs", label: "My Jobs", icon: Briefcase },
+        { href: "/dashboard/employer/applicants", label: "Applicants", icon: User },
+        { href: "/dashboard/employer/profile", label: "Profile", icon: User },
+        { href: "/dashboard/employer/notifications", label: "Notifications", icon: Bell },
+        { href: "/dashboard/employer/settings", label: "Settings", icon: Settings },
+      ],
+      admin: [
+        { href: "/dashboard/admin", label: "Dashboard", icon: Home },
+        { href: "/dashboard/admin/users", label: "Users", icon: User },
+        { href: "/dashboard/admin/jobs", label: "Jobs", icon: Briefcase },
+        { href: "/dashboard/admin/analytics", label: "Analytics", icon: Settings },
+        { href: "/dashboard/admin/settings", label: "Settings", icon: Settings },
+      ]
+    }
+
+    const currentLinks = dashboardLinks[userRole || 'seeker'] || dashboardLinks.seeker
+
+    return (
+      <footer className="bg-black text-white border-t border-gray-800 w-full">
+        <div className="w-full px-4 py-6">
+          <div className="flex flex-col items-center space-y-6">
+            {/* Logo */}
+            <Link href="/" className="flex items-center space-x-3 group">
+              <div className="relative">
+                <div className="w-8 h-8 bg-gradient-to-br from-orange-500 to-orange-600 rounded-full flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all duration-300 group-hover:scale-105">
+                  <Network className="w-4 h-4 text-white" />
+                </div>
+                <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-black"></div>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-xl font-bold text-white group-hover:text-orange-400 transition-colors">
+                  SkillConnect
+                </span>
+                <span className="text-xs text-gray-400">Kenya Jobs Marketplace</span>
+              </div>
+            </Link>
+
+            {/* Quick Links */}
+            <div className="flex flex-wrap justify-center gap-4">
+              {currentLinks.map((link) => {
+                const Icon = link.icon
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className="flex items-center space-x-2 text-sm text-gray-400 hover:text-orange-500 transition-colors px-3 py-2 rounded-lg hover:bg-gray-900"
+                  >
+                    <Icon className="w-4 h-4" />
+                    <span>{link.label}</span>
+                  </Link>
+                )
+              })}
+            </div>
+            
+            {/* Copyright */}
+            <div className="text-center">
+              <p className="text-sm text-gray-400">© 2025 SkillConnect. All rights reserved.</p>
+              <div className="flex justify-center space-x-4 mt-2">
+                <Link href="/privacy" className="text-xs text-gray-500 hover:text-orange-500 transition-colors">
+                  Privacy
+                </Link>
+                <Link href="/terms" className="text-xs text-gray-500 hover:text-orange-500 transition-colors">
+                  Terms
+                </Link>
+                <Link href="/contact" className="text-xs text-gray-500 hover:text-orange-500 transition-colors">
+                  Contact
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </footer>
+    )
+  }
+
+  // Legal Footer - Simple with logo, legal links, and copyright
+  if (variant === 'legal') {
+    return (
+      <footer className="bg-black text-white border-t border-gray-800">
+        <div className="container mx-auto px-4 py-8">
+          <div className="flex flex-col items-center space-y-6">
+            {/* Logo */}
+            <Link href="/" className="flex items-center space-x-3 group">
+              <div className="relative">
+                <div className="w-8 h-8 bg-gradient-to-br from-orange-500 to-orange-600 rounded-full flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all duration-300 group-hover:scale-105">
+                  <Network className="w-4 h-4 text-white" />
+                </div>
+                <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-black"></div>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-xl font-bold text-white group-hover:text-orange-400 transition-colors">
+                  SkillConnect
+                </span>
+                <span className="text-xs text-gray-400">Kenya Jobs Marketplace</span>
+              </div>
+            </Link>
+
+            {/* Legal Links */}
+            <div className="flex flex-wrap justify-center gap-6">
+              <Link href="/terms" className="text-sm text-gray-400 hover:text-orange-500 transition-colors font-medium">
+                Terms of Service
+              </Link>
+              <Link href="/privacy" className="text-sm text-gray-400 hover:text-orange-500 transition-colors font-medium">
+                Privacy Policy
+              </Link>
+              <Link href="/cookies" className="text-sm text-gray-400 hover:text-orange-500 transition-colors font-medium">
+                Cookie Policy
+              </Link>
+              <Link href="/data-deletion" className="text-sm text-gray-400 hover:text-orange-500 transition-colors font-medium">
+                Data Deletion
+              </Link>
+            </div>
+
+            {/* Contact Information */}
+            <div className="text-center">
+              <p className="text-sm text-gray-400 mb-2">Need help? Contact our legal team</p>
+              <Link href="/contact" className="text-sm text-orange-500 hover:text-orange-400 transition-colors font-medium">
+                Contact Us
+              </Link>
+            </div>
+            
+            {/* Copyright */}
+            <div className="text-center border-t border-gray-800 pt-4 w-full">
+              <p className="text-sm text-gray-400">© 2025 SkillConnect. All rights reserved.</p>
+              <p className="text-xs text-gray-500 mt-1">By Blessed Adventures</p>
+            </div>
+          </div>
+        </div>
+      </footer>
+    )
+  }
+
+  // Public Footer - Full featured (existing implementation)
   return (
     <footer className="bg-black text-white">
       {/* Main Footer */}
@@ -119,7 +303,7 @@ export function Footer() {
                   href={getDashboardLink("seeker")} 
                   className="text-sm sm:text-base text-gray-400 hover:text-orange-500 transition-colors"
                 >
-                  {isLoggedIn && userRole === "seeker" ? "Job Seeker Dashboard" : "Job Seeker Dashboard"}
+                  {isLoggedIn && currentUserRole === "seeker" ? "Job Seeker Dashboard" : "Job Seeker Dashboard"}
                 </Link>
               </li>
               <li>
@@ -136,7 +320,7 @@ export function Footer() {
             <ul className="space-y-2 sm:space-y-3">
               <li>
                 <Link 
-                  href={isLoggedIn && userRole === "employer" ? "/dashboard/employer/jobs" : "/auth/signup"} 
+                  href={isLoggedIn && currentUserRole === "employer" ? "/dashboard/employer/jobs" : "/auth/signup"} 
                   className="text-sm sm:text-base text-gray-400 hover:text-orange-500 transition-colors"
                 >
                   Post a Job
@@ -147,7 +331,7 @@ export function Footer() {
                   href={getDashboardLink("employer")} 
                   className="text-sm sm:text-base text-gray-400 hover:text-orange-500 transition-colors"
                 >
-                  {isLoggedIn && userRole === "employer" ? "Employer Dashboard" : "Employer Dashboard"}
+                  {isLoggedIn && currentUserRole === "employer" ? "Employer Dashboard" : "Employer Dashboard"}
                 </Link>
               </li>
               <li>
@@ -157,7 +341,7 @@ export function Footer() {
               </li>
               <li>
                 <Link 
-                  href={isLoggedIn && userRole === "employer" ? "/dashboard/employer/applicants" : "/auth/signup"} 
+                  href={isLoggedIn && currentUserRole === "employer" ? "/dashboard/employer/applicants" : "/auth/signup"} 
                   className="text-sm sm:text-base text-gray-400 hover:text-orange-500 transition-colors"
                 >
                   Search Talent

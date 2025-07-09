@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -10,8 +10,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Trash2, Shield, AlertTriangle, CheckCircle, ArrowLeft, FileText, Clock, Lock, Database, User, Building } from "lucide-react";
 import Link from "next/link";
+import { DataDeletionService } from "@/lib/dataDeletionService";
+import { useToast } from "@/hooks/use-toast";
 
 export default function DataDeletionPage() {
+  const { toast } = useToast();
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
@@ -23,16 +26,46 @@ export default function DataDeletionPage() {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [requestId, setRequestId] = useState<string>("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
     
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    
-    setIsSubmitting(false);
-    setIsSubmitted(true);
+    try {
+      const result = await DataDeletionService.createDeletionRequest({
+        full_name: formData.fullName,
+        email: formData.email,
+        phone: formData.phone || undefined,
+        account_type: formData.accountType as any,
+        reason: formData.reason,
+        backup_data_requested: formData.backupData
+      });
+
+      if (result.success && result.requestId) {
+        setRequestId(result.requestId);
+        setIsSubmitted(true);
+        toast({
+          title: "Request Submitted Successfully",
+          description: "Your data deletion request has been submitted. You'll receive a confirmation email shortly.",
+        });
+      } else {
+        toast({
+          title: "Submission Failed",
+          description: result.error || "Failed to submit deletion request. Please try again.",
+          variant: "destructive"
+        });
+      }
+    } catch (error) {
+      console.error('Error submitting deletion request:', error);
+      toast({
+        title: "Submission Failed",
+        description: "An unexpected error occurred. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const deletionSteps = [
@@ -328,10 +361,18 @@ export default function DataDeletionPage() {
                     <CheckCircle className="w-8 h-8 text-green-600" />
                   </div>
                   <h3 className="text-xl font-semibold text-slate-900 mb-2">Request Submitted Successfully</h3>
-                  <p className="text-slate-600 mb-6">
+                  <p className="text-slate-600 mb-4">
                     We've received your data deletion request. You'll receive a confirmation email shortly, 
                     and we'll process your request within 30 days as required by law.
                   </p>
+                  {requestId && (
+                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-4">
+                      <p className="text-sm text-slate-700">
+                        <strong>Request ID:</strong> <span className="font-mono text-slate-900">{requestId}</span>
+                      </p>
+                      <p className="text-xs text-slate-600 mt-1">Please keep this ID for reference</p>
+                    </div>
+                  )}
                   <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
                     <h4 className="font-semibold text-blue-900 mb-2">What happens next?</h4>
                     <ul className="text-sm text-blue-800 space-y-1">

@@ -28,8 +28,8 @@ import {
   X,
 } from "lucide-react"
 import Link from "next/link"
-import { Footer } from "@/components/footer"
-import { useStatusManager, StatusManager } from "@/components/ui/status-notification"
+
+import { useToast } from "@/hooks/use-toast"
 import { supabase } from "@/lib/supabaseClient"
 import { Logo } from "@/components/logo"
 
@@ -49,7 +49,7 @@ export default function SignupPage() {
   const [redirectUrl, setRedirectUrl] = useState("")
 
   const searchParams = useSearchParams()
-  const { notifications, removeNotification, showSuccess, showError, showLoading } = useStatusManager()
+  const { toast } = useToast()
 
   useEffect(() => {
     // Get redirect URL from search parameters
@@ -120,32 +120,56 @@ export default function SignupPage() {
 
     // Validate email format
     if (!validateEmail(formData.email)) {
-      showError("Invalid email format", "Please enter a valid email address")
+      toast({
+        title: "Invalid email format",
+        description: "Please enter a valid email address",
+        variant: "destructive"
+      })
       return
     }
 
     // Validate phone format
     if (!validatePhone(formData.phone)) {
-      showError("Invalid phone number", "Please enter a valid Kenyan phone number (e.g., +254 700 000 000)")
+      toast({
+        title: "Invalid phone number",
+        description: "Please enter a valid Kenyan phone number (e.g., +254 700 000 000)",
+        variant: "destructive"
+      })
       return
     }
 
     if (formData.password !== formData.confirmPassword) {
-      showError("Passwords do not match", "Please ensure both passwords are identical")
+      toast({
+        title: "Passwords do not match",
+        description: "Please ensure both passwords are identical",
+        variant: "destructive"
+      })
       return
     }
 
     if (!passwordValidation.isValid) {
-      showError("Password is too weak", "Please ensure your password meets all requirements")
+      toast({
+        title: "Password is too weak",
+        description: "Please ensure your password meets all requirements",
+        variant: "destructive"
+      })
       return
     }
 
     if (!formData.agreeToTerms) {
-      showError("Terms and Conditions", "Please agree to the terms and conditions")
+      toast({
+        title: "Terms and Conditions",
+        description: "Please agree to the terms and conditions",
+        variant: "destructive"
+      })
       return
     }
 
-    showLoading("Creating your account...", "Please wait while we set up your profile")
+    toast({
+      title: "Creating your account...",
+      description: "Please wait while we set up your profile",
+      variant: "default"
+    })
 
     try {
       // Use Supabase Auth to create user with email verification
@@ -166,19 +190,28 @@ export default function SignupPage() {
       if (authError) {
         console.error('Auth error:', authError)
         if (authError.message.includes('already registered')) {
-          showError("Email already registered", "This email address is already associated with an account. Please use a different email or try logging in.")
+          toast({
+            title: "Email already registered",
+            description: "This email address is already associated with an account. Please use a different email or try logging in.",
+            variant: "destructive"
+          })
         } else {
-          showError("Registration failed", `Error: ${authError.message}`)
+          toast({
+            title: "Registration failed",
+            description: `Error: ${authError.message}`,
+            variant: "destructive"
+          })
         }
         return
       }
 
       if (authData.user && !authData.user.email_confirmed_at) {
         // User created but email not confirmed
-        showSuccess(
-          "Account created successfully!", 
-          "Please check your email and click the verification link to activate your account before logging in."
-        )
+        toast({
+          title: "Account created successfully!",
+          description: "Please check your email and click the verification link to activate your account before logging in.",
+          variant: "default"
+        })
         
         // Store user data temporarily for email verification page
         sessionStorage.setItem("pending_verification", JSON.stringify({
@@ -195,7 +228,11 @@ export default function SignupPage() {
         }, 2000)
       } else {
         // Email already confirmed (unlikely but possible)
-        showSuccess("Account created successfully!", "Redirecting...")
+        toast({
+          title: "Account created successfully!",
+          description: "Redirecting...",
+          variant: "default"
+        })
         
         // Create profile in profiles table
         await createUserProfile(authData.user!)
@@ -217,7 +254,11 @@ export default function SignupPage() {
       }
     } catch (error) {
       console.error('Error during registration:', error)
-      showError("Registration failed", "An unexpected error occurred. Please try again.")
+      toast({
+        title: "Registration failed",
+        description: "An unexpected error occurred. Please try again.",
+        variant: "destructive"
+      })
     }
   }
 
@@ -264,7 +305,11 @@ export default function SignupPage() {
   }
 
   const handleGoogleSignup = async () => {
-    showLoading("Connecting to Google...", "Please wait while we authenticate with Google")
+    toast({
+      title: "Connecting to Google...",
+      description: "Please wait while we authenticate with Google",
+      variant: "default"
+    })
 
     try {
       // Start Google OAuth flow with Supabase
@@ -276,12 +321,67 @@ export default function SignupPage() {
             access_type: 'offline',
             prompt: 'consent',
           },
+          // Custom styling for the OAuth popup
+          flowType: 'pkce',
         }
       })
 
+      // Apply custom styling to the popup window
+      if (data?.url) {
+        const popup = window.open(data.url, 'google-oauth', 'width=500,height=600,scrollbars=yes,resizable=yes')
+        if (popup) {
+          // Add custom styling to the popup
+          popup.addEventListener('load', () => {
+            try {
+              const style = popup.document.createElement('style')
+              style.textContent = `
+                body {
+                  background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%) !important;
+                  color: white !important;
+                  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+                  margin: 0 !important;
+                  padding: 1rem !important;
+                }
+                .oauth-content {
+                  background: white !important;
+                  color: #1e293b !important;
+                  border-radius: 1rem !important;
+                  padding: 2rem !important;
+                  margin: 1rem !important;
+                  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1) !important;
+                  border: 1px solid #e2e8f0 !important;
+                }
+                input, button {
+                  border-radius: 0.75rem !important;
+                  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+                }
+                button[type="submit"] {
+                  background: #ea580c !important;
+                  color: white !important;
+                  border: none !important;
+                  font-weight: 600 !important;
+                  transition: all 0.3s ease !important;
+                }
+                button[type="submit"]:hover {
+                  background: #c2410c !important;
+                  transform: translateY(-1px) !important;
+                }
+              `
+              popup.document.head.appendChild(style)
+            } catch (e) {
+              console.log('Could not apply custom styling to OAuth popup')
+            }
+          })
+        }
+      }
+
       if (error) {
         console.error('Google OAuth error:', error)
-        showError("Google Signup Failed", error.message || "Failed to connect with Google. Please try again.")
+        toast({
+          title: "Google Signup Failed",
+          description: error.message || "Failed to connect with Google. Please try again.",
+          variant: "destructive"
+        })
         return
       }
 
@@ -291,14 +391,16 @@ export default function SignupPage() {
       
     } catch (error) {
       console.error('Google signup error:', error)
-      showError("Google Signup Failed", "An unexpected error occurred. Please try again.")
+      toast({
+        title: "Google Signup Failed",
+        description: "An unexpected error occurred. Please try again.",
+        variant: "destructive"
+      })
     }
   }
 
   return (
     <div className="min-h-screen bg-light-gradient">
-      <StatusManager notifications={notifications} onRemove={removeNotification} />
-      
       <div className="section-simple flex items-center justify-center px-4">
         <div className="w-full max-w-md">
           {/* Welcome Section */}
@@ -619,8 +721,6 @@ export default function SignupPage() {
           </Card>
         </div>
       </div>
-
-      <Footer />
     </div>
   )
 }

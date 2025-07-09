@@ -67,7 +67,7 @@ import {
 import Link from "next/link"
 import { SeekerGuard } from "@/components/admin-auth-guard"
 import { supabase } from "@/lib/supabaseClient"
-import { Footer } from "@/components/footer"
+
 import { Logo } from "@/components/logo"
 
 type SettingsSection = "account" | "password" | "notifications" | "privacy" | "deactivate"

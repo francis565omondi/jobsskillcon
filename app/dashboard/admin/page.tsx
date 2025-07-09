@@ -365,6 +365,17 @@ export default function AdminDashboard() {
                           </Link>
                         </SidebarMenuButton>
                       </SidebarMenuItem>
+                      <SidebarMenuItem>
+                        <SidebarMenuButton
+                          asChild
+                          className="text-gray-700 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all duration-200 font-medium"
+                        >
+                          <Link href="/dashboard/admin/data-deletion">
+                            <Trash2 className="w-5 h-5" />
+                            <span className="font-medium">Data Deletion</span>
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
                     </SidebarMenu>
                   </SidebarGroupContent>
                 </SidebarGroup>

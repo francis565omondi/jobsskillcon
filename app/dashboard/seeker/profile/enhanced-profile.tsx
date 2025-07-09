@@ -63,7 +63,7 @@ import {
   AlertCircle,
 } from "lucide-react"
 import Link from "next/link"
-import { useStatusManager, StatusManager } from "@/components/ui/status-notification"
+import { useToast } from "@/hooks/use-toast"
 import { SeekerGuard } from "@/components/admin-auth-guard"
 import { supabase } from "@/lib/supabaseClient"
 import { Logo } from "@/components/logo"
@@ -111,7 +111,7 @@ export default function EnhancedSeekerProfilePage() {
   const [newSkill, setNewSkill] = useState("")
   const [profileImage, setProfileImage] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const { notifications, removeNotification, showSuccess, showError, showLoading } = useStatusManager()
+  const { toast } = useToast()
 
   // Get current user and fetch profile data
   useEffect(() => {
@@ -122,7 +122,7 @@ export default function EnhancedSeekerProfilePage() {
         // Get user from localStorage with proper error handling
         const userData = localStorage.getItem("skillconnect_user")
         if (!userData) {
-          showError("User not found", "Please log in again")
+          toast({ title: "User not found", description: "Please log in again" })
           return
         }
         
@@ -131,7 +131,7 @@ export default function EnhancedSeekerProfilePage() {
           currentUser = JSON.parse(userData)
         } catch (parseError) {
           console.error('Error parsing user data from localStorage:', parseError)
-          showError("Invalid user data", "Please log in again")
+          toast({ title: "Invalid user data", description: "Please log in again" })
           return
         }
         
@@ -202,14 +202,14 @@ export default function EnhancedSeekerProfilePage() {
         }
       } catch (error) {
         console.error('Error fetching user profile:', error)
-        showError("Failed to load profile", "Please try refreshing the page")
+        toast({ title: "Failed to load profile", description: "Please try refreshing the page" })
       } finally {
         setIsLoading(false)
       }
     }
 
     fetchUserProfile()
-  }, [showError])
+  }, [toast])
 
   const handleProfileImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -217,7 +217,7 @@ export default function EnhancedSeekerProfilePage() {
 
     try {
       setIsUploading(true)
-      showLoading("Uploading profile image...", "Please wait")
+      toast({ title: "Uploading profile image...", description: "Please wait" })
 
       // Upload to Supabase Storage
       const fileExt = file.name.split('.').pop()
@@ -258,10 +258,10 @@ export default function EnhancedSeekerProfilePage() {
       const updatedUserData = { ...user, profile_image_url: urlData.publicUrl }
       localStorage.setItem("skillconnect_user", JSON.stringify(updatedUserData))
 
-      showSuccess("Profile image updated", "Your profile picture has been uploaded successfully")
+      toast({ title: "Profile image updated", description: "Your profile picture has been uploaded successfully" })
     } catch (error) {
       console.error('Error uploading profile image:', error)
-      showError("Upload failed", "Failed to upload profile image. Please try again.")
+      toast({ title: "Upload failed", description: "Failed to upload profile image. Please try again." })
     } finally {
       setIsUploading(false)
     }
@@ -288,7 +288,7 @@ export default function EnhancedSeekerProfilePage() {
 
     try {
       setIsSaving(true)
-      showLoading("Saving profile changes...", "Please wait")
+      toast({ title: "Saving profile changes...", description: "Please wait" })
       
       const { error } = await supabase
         .from('profiles')
@@ -312,10 +312,10 @@ export default function EnhancedSeekerProfilePage() {
       }
       
       setIsEditing(false)
-      showSuccess("Profile updated successfully!", "Your changes have been saved")
+      toast({ title: "Profile updated successfully!", description: "Your changes have been saved" })
     } catch (error) {
       console.error('Error saving profile:', error)
-      showError("Failed to save profile", "Please try again")
+      toast({ title: "Failed to save profile", description: "Please try again" })
     } finally {
       setIsSaving(false)
     }
@@ -341,7 +341,6 @@ export default function EnhancedSeekerProfilePage() {
   return (
     <SeekerGuard>
       <div className="min-h-screen bg-light-gradient">
-        <StatusManager notifications={notifications} onRemove={removeNotification} />
         <SidebarProvider>
           <div className="flex min-h-screen w-full">
             <Sidebar className="border-r border-orange-200 bg-white">

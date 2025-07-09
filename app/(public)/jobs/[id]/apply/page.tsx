@@ -10,8 +10,8 @@ import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Footer } from "@/components/footer"
-import { useStatusManager, StatusManager } from "@/components/ui/status-notification"
+
+import { useToast } from "@/hooks/use-toast"
 import { 
   MapPin, 
   Briefcase, 
@@ -91,7 +91,7 @@ export default function JobApplicationPage() {
   const [cvFilename, setCvFilename] = useState('')
   const [showSuccessModal, setShowSuccessModal] = useState(false)
   
-  const { notifications, removeNotification, showSuccess, showError, showLoading } = useStatusManager()
+  const { toast } = useToast()
 
   useEffect(() => {
     checkAuthAndFetchData()
@@ -104,14 +104,14 @@ export default function JobApplicationPage() {
       // Check if user is logged in
       const session = sessionStorage.getItem("skillconnect_session")
       if (!session) {
-        showError('Please log in to apply for this job')
+        toast({ title: "Error", description: "Please log in to apply for this job", variant: "destructive" })
         router.push(`/auth/login?redirect=/jobs/${jobId}/apply`)
         return
       }
 
       const sessionData = JSON.parse(session)
       if (!sessionData.isLoggedIn || sessionData.role !== 'seeker') {
-        showError('You must be logged in as a job seeker to apply')
+        toast({ title: "Error", description: "You must be logged in as a job seeker to apply", variant: "destructive" })
         router.push(`/auth/login?redirect=/jobs/${jobId}/apply`)
         return
       }
@@ -127,7 +127,7 @@ export default function JobApplicationPage() {
       setHasApplied(applied)
 
       if (applied) {
-        showError('You have already applied for this job')
+        toast({ title: "Error", description: "You have already applied for this job", variant: "destructive" })
         router.push('/dashboard/seeker/applications')
         return
       }
@@ -137,7 +137,7 @@ export default function JobApplicationPage() {
 
     } catch (error) {
       console.error('Error checking auth and fetching data:', error)
-      showError('Failed to load job details')
+      toast({ title: "Error", description: "Failed to load job details", variant: "destructive" })
     } finally {
       setIsLoading(false)
     }
@@ -248,23 +248,17 @@ export default function JobApplicationPage() {
       if (linkedin) autoFilledFields.push('LinkedIn Profile')
 
       if (autoFilledFields.length > 0) {
-        showSuccess(
-          'Profile data loaded', 
-          `Auto-filled: ${autoFilledFields.join(', ')}. Please review and complete any missing information.`
-        )
+        toast({ title: "Success", description: `Auto-filled: ${autoFilledFields.join(', ')}. Please review and complete any missing information.`, variant: "default" })
       }
 
       // Show warning for missing important fields
       if (missing.length > 0) {
-        showError(
-          'Missing Information', 
-          `Please complete: ${missing.join(', ')}. ${suggestions.join(' ')}`
-        )
+        toast({ title: "Warning", description: `Please complete: ${missing.join(', ')}. ${suggestions.join(' ')}`, variant: "destructive" })
       }
 
     } catch (error) {
       console.error('Error loading user profile:', error)
-      showError('Profile loading failed', 'Please fill in your details manually')
+      toast({ title: "Error", description: "Profile loading failed. Please fill in your details manually", variant: "destructive" })
     }
   }
 
@@ -282,7 +276,7 @@ export default function JobApplicationPage() {
 
   const handleFileUpload = async (file: File) => {
     if (!currentUser) {
-      showError('Authentication required', 'Please log in to upload CV')
+      toast({ title: "Error", description: "Authentication required. Please log in to upload CV", variant: "destructive" })
       return
     }
 
@@ -292,12 +286,12 @@ export default function JobApplicationPage() {
       const allowedTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']
       
       if (file.size > maxSize) {
-        showError('File too large', 'CV must be less than 5MB')
+        toast({ title: "Error", description: "File too large. CV must be less than 5MB", variant: "destructive" })
         return
       }
       
       if (!allowedTypes.includes(file.type)) {
-        showError('Invalid file type', 'Please upload PDF, DOC, or DOCX files only')
+        toast({ title: "Error", description: "Invalid file type. Please upload PDF, DOC, or DOCX files only", variant: "destructive" })
         return
       }
 
@@ -309,7 +303,7 @@ export default function JobApplicationPage() {
       })
 
       setCvUploading(true)
-      showLoading('Uploading CV...', 'Please wait while we upload your document')
+      toast({ title: "Loading", description: "Uploading CV... Please wait while we upload your document" })
       
       const result = await ApplicationsService.uploadCV(file, currentUser.userId)
       
@@ -317,7 +311,7 @@ export default function JobApplicationPage() {
       
       setCvUrl(result.url)
       setCvFilename(result.filename)
-      showSuccess('CV uploaded successfully')
+      toast({ title: "Success", description: "CV uploaded successfully", variant: "default" })
 
       // Remove CV from missing fields
       setMissingFields(prev => prev.filter(field => field !== 'CV/Resume'))
@@ -327,16 +321,16 @@ export default function JobApplicationPage() {
       // Provide specific error messages
       if (error instanceof Error) {
         if (error.message.includes('storage')) {
-          showError('Upload failed', 'Storage service error. Please try again.')
+          toast({ title: "Error", description: "Upload failed. Storage service error. Please try again.", variant: "destructive" })
         } else if (error.message.includes('permission')) {
-          showError('Upload failed', 'Permission denied. Please check your account.')
+          toast({ title: "Error", description: "Upload failed. Permission denied. Please check your account.", variant: "destructive" })
         } else if (error.message.includes('network')) {
-          showError('Upload failed', 'Network error. Please check your connection.')
+          toast({ title: "Error", description: "Upload failed. Network error. Please check your connection.", variant: "destructive" })
         } else {
-          showError('Upload failed', error.message)
+          toast({ title: "Error", description: "Upload failed. " + error.message, variant: "destructive" })
         }
       } else {
-        showError('Upload failed', 'An unexpected error occurred. Please try again.')
+        toast({ title: "Error", description: "Upload failed. An unexpected error occurred. Please try again.", variant: "destructive" })
       }
     } finally {
       setCvUploading(false)
@@ -366,21 +360,23 @@ export default function JobApplicationPage() {
     const missingRequired = requiredFields.filter(field => !formData[field as keyof typeof formData]?.trim())
     
     if (missingRequired.length > 0) {
-      showError('Missing required fields', 'Please fill in all required fields marked with *')
+      toast({ title: "Error", description: "Missing required fields. Please fill in all required fields marked *", variant: "destructive" })
       return
     }
 
     try {
       setIsSubmitting(true)
-      showLoading('Submitting your application...')
+      toast({ title: "Loading", description: "Submitting your application... Please wait" })
 
-      const applicationData: CreateApplicationData = {
+      // Prepare application data
+      const applicationData = {
         job_id: jobId,
+        applicant_id: currentUser.userId,
         applicant_name: formData.applicant_name,
         applicant_email: formData.applicant_email,
         applicant_phone: formData.applicant_phone,
         cover_letter: formData.cover_letter,
-        experience_summary: formData.experience_summary,
+        experience: formData.experience_summary,
         expected_salary: formData.expected_salary ? parseInt(formData.expected_salary) : undefined,
         available_start_date: formData.available_start_date || undefined,
         additional_info: formData.additional_info || undefined,
@@ -390,16 +386,25 @@ export default function JobApplicationPage() {
         cv_filename: cvFilename || undefined,
       }
 
-      await ApplicationsService.createApplication(applicationData)
-      
-      showSuccess('Application submitted successfully!', 'Your application has been sent to the employer. You can track its status in your dashboard.')
-      
-      // Show success modal with navigation options
-      setShowSuccessModal(true)
+      // Submit to API route
+      const res = await fetch('/api/applications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(applicationData),
+      })
 
+      if (!res.ok) {
+        const err = await res.json()
+        toast({ title: "Error", description: "Failed to submit application. " + (err.error || "Please try again."), variant: "destructive" })
+        setIsSubmitting(false)
+        return
+      }
+
+      toast({ title: "Success", description: "Application submitted successfully! Your application has been sent to the employer. You can track its status in your dashboard.", variant: "default" })
+      setShowSuccessModal(true)
     } catch (error) {
       console.error('Error submitting application:', error)
-      showError('Failed to submit application. Please try again.')
+      toast({ title: "Error", description: "Failed to submit application. Please try again.", variant: "destructive" })
     } finally {
       setIsSubmitting(false)
     }
@@ -434,7 +439,6 @@ export default function JobApplicationPage() {
       <>
         <ApplicationNavbar backHref="/jobs" />
         <div className="min-h-screen bg-white pt-20">
-          <StatusManager notifications={notifications} onRemove={removeNotification} />
           <div className="container mx-auto px-4 py-8">
             <div className="animate-pulse space-y-6">
               <div className="h-8 bg-gray-200 rounded w-1/4"></div>
@@ -447,7 +451,6 @@ export default function JobApplicationPage() {
               </div>
             </div>
           </div>
-          <Footer />
         </div>
       </>
     )
@@ -458,7 +461,6 @@ export default function JobApplicationPage() {
       <>
         <ApplicationNavbar backHref="/jobs" />
         <div className="min-h-screen bg-white pt-20">
-          <StatusManager notifications={notifications} onRemove={removeNotification} />
           <div className="container mx-auto px-4 py-8 text-center">
             <Briefcase className="w-20 h-20 text-gray-300 mx-auto mb-6" />
             <h1 className="text-2xl font-bold text-gray-900 mb-3">Job Not Found</h1>
@@ -470,7 +472,6 @@ export default function JobApplicationPage() {
               </Link>
             </Button>
           </div>
-          <Footer />
         </div>
       </>
     )
@@ -484,7 +485,6 @@ export default function JobApplicationPage() {
         companyName={job?.company}
       />
       <div className="min-h-screen bg-gray-50 pt-20">
-        <StatusManager notifications={notifications} onRemove={removeNotification} />
         
         {/* Header */}
         <section className="bg-white border-b border-gray-200 py-8">
@@ -880,8 +880,6 @@ export default function JobApplicationPage() {
           </div>
         </section>
 
-        <Footer />
-        
         {/* Success Modal */}
         {showSuccessModal && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">

@@ -43,7 +43,7 @@ export function ApplicationNavbar({ backHref = "/jobs", jobTitle, companyName }:
     <header className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-3">
         <div className="flex items-center justify-between">
-          {/* Left side - Logo and Back button */}
+          {/* Left side - Logo and Back to Home button */}
           <div className="flex items-center space-x-4">
             <Logo />
             <div className="hidden sm:block h-6 w-px bg-gray-300" />
@@ -52,9 +52,9 @@ export function ApplicationNavbar({ backHref = "/jobs", jobTitle, companyName }:
               className="text-slate-600 hover:text-orange-600 hover:bg-orange-50 rounded-xl" 
               asChild
             >
-              <Link href={backHref}>
+              <Link href="/">
                 <ArrowLeft className="w-4 h-4 mr-2" />
-                Back to Job
+                Back to Home
               </Link>
             </Button>
           </div>
@@ -74,37 +74,22 @@ export function ApplicationNavbar({ backHref = "/jobs", jobTitle, companyName }:
           {/* Right side - User actions */}
           <div className="flex items-center space-x-2">
             {currentUser ? (
+              <Button 
+                variant="ghost" 
+                className="text-slate-600 hover:text-red-600 hover:bg-red-50 rounded-xl" 
+                onClick={handleLogout}
+              >
+                <LogOut className="w-4 h-4" />
+              </Button>
+            ) : (
               <>
                 <Button 
                   variant="outline" 
                   className="border-orange-600 text-orange-600 hover:bg-orange-50 rounded-xl" 
                   asChild
                 >
-                  <Link href="/dashboard/seeker">
-                    <Home className="w-4 h-4 mr-2" />
-                    Dashboard
-                  </Link>
+                  <Link href="/">Back to Home</Link>
                 </Button>
-                <Button 
-                  variant="outline" 
-                  className="border-slate-300 text-slate-600 hover:bg-slate-50 rounded-xl" 
-                  asChild
-                >
-                  <Link href="/dashboard/seeker/applications">
-                    <FileText className="w-4 h-4 mr-2" />
-                    My Applications
-                  </Link>
-                </Button>
-                <Button 
-                  variant="ghost" 
-                  className="text-slate-600 hover:text-red-600 hover:bg-red-50 rounded-xl" 
-                  onClick={handleLogout}
-                >
-                  <LogOut className="w-4 h-4" />
-                </Button>
-              </>
-            ) : (
-              <>
                 <Button 
                   variant="outline" 
                   className="border-orange-600 text-orange-600 hover:bg-orange-50 rounded-xl" 
@@ -136,6 +121,62 @@ export function ApplicationNavbar({ backHref = "/jobs", jobTitle, companyName }:
             </div>
           </div>
         )}
+      </div>
+    </header>
+  )
+}
+
+// PostNavbar for post page (customize as needed)
+export function PostNavbar() {
+  return (
+    <header className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-3">
+        <div className="flex items-center justify-between">
+          <Logo />
+          {/* Add post-specific navigation here if needed */}
+        </div>
+      </div>
+    </header>
+  )
+}
+
+export function JobDetailsNavbar() {
+  return (
+    <header className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-3">
+        <div className="flex items-center justify-between">
+          {/* Left side - Logo */}
+          <div className="flex items-center space-x-4">
+            <Logo />
+          </div>
+          {/* Center - Back to Jobs */}
+          <Button
+            variant="ghost"
+            className="text-slate-600 hover:text-orange-600 hover:bg-orange-50 rounded-xl"
+            asChild
+          >
+            <Link href="/jobs">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back to Jobs
+            </Link>
+          </Button>
+          {/* Right side - Login/Signup */}
+          <div className="flex items-center space-x-2">
+            <Button
+              variant="outline"
+              className="border-orange-600 text-orange-600 hover:bg-orange-50 rounded-xl"
+              asChild
+            >
+              <Link href="/auth/login">Login</Link>
+            </Button>
+            <Button
+              className="bg-orange-600 text-white hover:bg-orange-700 rounded-xl"
+              asChild
+            >
+              <Link href="/auth/signup">Sign Up</Link>
+            </Button>
+          </div>
+        </div>
       </div>
     </header>
   )

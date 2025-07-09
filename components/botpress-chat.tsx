@@ -16,7 +16,36 @@ export function BotpressChat() {
     script2.async = true
     document.head.appendChild(script2)
 
-    // Cleanup function to remove scripts when component unmounts
+    // Function to set user role in Botpress webchat
+    const setUserRole = () => {
+      let userRole = "guest";
+      const session = sessionStorage.getItem("skillconnect_session");
+      if (session) {
+        try {
+          const sessionData = JSON.parse(session);
+          userRole = sessionData.role || "guest";
+        } catch (e) {}
+      }
+      // Set user attributes in Botpress
+      if (window.botpressWebChat) {
+        window.botpressWebChat.sendEvent({
+          type: "setUserAttributes",
+          payload: {
+            role: userRole
+          }
+        });
+      }
+    };
+
+    // Poll for Botpress webchat to be available, then set user role
+    const interval = setInterval(() => {
+      if (window.botpressWebChat) {
+        setUserRole();
+        clearInterval(interval);
+      }
+    }, 500);
+
+    // Cleanup function to remove scripts and interval when component unmounts
     return () => {
       if (document.head.contains(script1)) {
         document.head.removeChild(script1)
@@ -24,6 +53,7 @@ export function BotpressChat() {
       if (document.head.contains(script2)) {
         document.head.removeChild(script2)
       }
+      clearInterval(interval);
     }
   }, [])
 

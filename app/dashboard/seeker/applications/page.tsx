@@ -90,7 +90,7 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { SeekerGuard } from "@/components/admin-auth-guard"
-import { useStatusManager, StatusManager } from "@/components/ui/status-notification"
+import { useToast } from "@/hooks/use-toast"
 import { ApplicationsService, type Application, type ApplicationStats } from "@/lib/applicationsService"
 import { Logo } from "@/components/logo"
 
@@ -116,7 +116,7 @@ export default function SeekerApplicationsPage() {
     rejected: 0,
     archived: 0
   })
-  const { notifications, removeNotification, showSuccess, showError, showLoading } = useStatusManager()
+  const { toast } = useToast()
 
   // Get current user on component mount
   useEffect(() => {
@@ -162,7 +162,7 @@ export default function SeekerApplicationsPage() {
       setApplications(apps)
     } catch (error) {
       console.error('Error fetching applications:', error)
-      showError('Failed to load applications')
+      toast({ title: "Error", description: "Failed to load applications", variant: "destructive" })
       setApplications([])
     } finally {
       setIsLoading(false)
@@ -191,12 +191,12 @@ export default function SeekerApplicationsPage() {
     setIsUpdatingStatus(applicationId)
     try {
       await ApplicationsService.updateApplicationStatus(applicationId, newStatus)
-      showSuccess('Application status updated successfully')
+      toast({ title: "Success", description: "Application status updated successfully", variant: "default" })
       await fetchApplications()
       await fetchApplicationStats()
     } catch (error) {
       console.error('Error updating application status:', error)
-      showError('Failed to update application status')
+      toast({ title: "Error", description: "Failed to update application status", variant: "destructive" })
     } finally {
       setIsUpdatingStatus(null)
     }
@@ -284,9 +284,9 @@ export default function SeekerApplicationsPage() {
   const copyToClipboard = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text)
-      showSuccess('Copied to clipboard')
+      toast({ title: "Success", description: "Copied to clipboard", variant: "default" })
     } catch (error) {
-      showError('Failed to copy to clipboard')
+      toast({ title: "Error", description: "Failed to copy to clipboard", variant: "destructive" })
     }
   }
 
@@ -311,7 +311,7 @@ export default function SeekerApplicationsPage() {
 
   const downloadCV = async (cvUrl: string, filename: string) => {
     try {
-      showLoading('Downloading CV...', 'Please wait while we prepare your document')
+      toast({ title: "Loading", description: "Downloading CV... Please wait while we prepare your document" })
       
       // Check if URL is valid
       if (!cvUrl || !cvUrl.startsWith('http')) {
@@ -365,29 +365,29 @@ export default function SeekerApplicationsPage() {
         document.body.removeChild(a)
       }, 100)
       
-      showSuccess('CV downloaded successfully')
+      toast({ title: "Success", description: "CV downloaded successfully", variant: "default" })
     } catch (error) {
       console.error('CV download error:', error)
       
       // Provide specific error messages
       if (error instanceof Error) {
         if (error.message.includes('CORS')) {
-          showError('Download failed', 'Cannot download CV due to security restrictions. Try opening in a new tab.')
+          toast({ title: "Error", description: "Download failed. Cannot download CV due to security restrictions. Try opening in a new tab.", variant: "destructive" })
         } else if (error.message.includes('Failed to fetch')) {
-          showError('Download failed', 'CV file not accessible. It may have been moved or deleted.')
+          toast({ title: "Error", description: "Download failed. CV file not accessible. It may have been moved or deleted.", variant: "destructive" })
         } else if (error.message.includes('Invalid CV URL')) {
-          showError('Download failed', 'Invalid CV URL. Please contact support.')
+          toast({ title: "Error", description: "Download failed. Invalid CV URL. Please contact support.", variant: "destructive" })
         } else {
-          showError('Download failed', error.message)
+          toast({ title: "Error", description: "Download failed. An unexpected error occurred while downloading the CV.", variant: "destructive" })
         }
       } else {
-        showError('Download failed', 'An unexpected error occurred while downloading the CV.')
+        toast({ title: "Error", description: "Download failed. An unexpected error occurred while downloading the CV.", variant: "destructive" })
       }
       
       // Fallback: try to open in new tab
       try {
         window.open(cvUrl, '_blank', 'noopener,noreferrer')
-        showSuccess('Opened CV in new tab')
+        toast({ title: "Success", description: "Opened CV in new tab", variant: "default" })
       } catch (fallbackError) {
         console.error('Fallback error:', fallbackError)
       }
@@ -395,12 +395,10 @@ export default function SeekerApplicationsPage() {
   }
 
   const formatSalary = (min?: number, max?: number) => {
-    if (min && max) {
-      return `KSh ${min.toLocaleString()} - ${max.toLocaleString()}`
-    } else if (min) {
-      return `KSh ${min.toLocaleString()}+`
-    }
-    return 'Competitive'
+    if (min && max) return `KSHs ${min.toLocaleString()} - ${max.toLocaleString()}`;
+    if (min) return `KSHs ${min.toLocaleString()}+`;
+    if (max) return `Up to KSHs ${max.toLocaleString()}`;
+    return 'Salary not specified';
   }
 
   const formatDate = (dateString: string) => {
@@ -410,8 +408,6 @@ export default function SeekerApplicationsPage() {
   return (
     <SeekerGuard>
       <div className="min-h-screen bg-light-gradient">
-        <StatusManager notifications={notifications} onRemove={removeNotification} />
-        
         {/* Unique Applications Header */}
         <div className="bg-white/80 backdrop-blur-xl border-b border-orange-200 sticky top-16 z-40">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4">
@@ -640,7 +636,7 @@ export default function SeekerApplicationsPage() {
                                 <h4 className="font-semibold text-slate-900 mb-2">Application Details</h4>
                                   <div className="space-y-2 text-sm">
                                     <div>
-                                      <span className="font-medium">Expected Salary:</span> {app.expected_salary ? `KSh ${app.expected_salary.toLocaleString()}` : 'Not specified'}
+                                      <span className="font-medium">Expected Salary:</span> {app.expected_salary ? `KSHs ${app.expected_salary.toLocaleString()}` : 'Not specified'}
                                     </div>
                                     <div>
                                       <span className="font-medium">Available Start Date:</span> {app.available_start_date || 'Not specified'}
@@ -657,7 +653,7 @@ export default function SeekerApplicationsPage() {
                                                 window.open(app.cv_url!, '_blank', 'noopener,noreferrer')
                                               } catch (error) {
                                                 console.error('Error opening CV:', error)
-                                                showError('Cannot open CV', 'Try downloading instead')
+                                                toast({ title: "Error", description: "Cannot open CV. Try downloading instead", variant: "destructive" })
                                               }
                                             }}
                                             className="text-orange-600 hover:text-orange-700"

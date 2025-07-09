@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { ApplicationsService } from '@/lib/applicationsService'
 import { PublicNavbar } from '@/components/public-navbar'
-import { Footer } from '@/components/footer'
+
 
 export default function TestApplicationPage() {
   const [isLoading, setIsLoading] = useState(false)
@@ -218,8 +218,6 @@ export default function TestApplicationPage() {
           </div>
         </div>
       </div>
-      
-      <Footer />
     </div>
   )
 } 

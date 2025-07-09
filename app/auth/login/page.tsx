@@ -12,9 +12,10 @@ import { Separator } from "@/components/ui/separator"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Eye, EyeOff, Briefcase, Mail, Lock, AlertCircle, Sparkles } from "lucide-react"
 import Link from "next/link"
-import { Footer } from "@/components/footer"
-import { useStatusManager, StatusManager } from "@/components/ui/status-notification"
+
+import { useToast } from "@/hooks/use-toast"
 import { supabase } from "@/lib/supabaseClient"
+import { OAuthPopup } from "@/components/ui/oauth-popup"
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
@@ -23,9 +24,10 @@ export default function LoginPage() {
     password: "",
   })
   const [redirectUrl, setRedirectUrl] = useState("")
+  const [oauthUrl, setOauthUrl] = useState<string | null>(null)
 
   const searchParams = useSearchParams()
-  const { notifications, removeNotification, showSuccess, showError, showLoading } = useStatusManager()
+  const { toast } = useToast()
 
   const passwordInputRef = useRef<HTMLInputElement>(null)
 
@@ -46,7 +48,7 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    showLoading("Signing you in...", "Please wait while we verify your credentials")
+    toast({ title: "Signing you in...", description: "Please wait while we verify your credentials" })
 
     try {
       // Use Supabase Auth for login
@@ -59,15 +61,15 @@ export default function LoginPage() {
         console.error('Login error:', error)
         
         if (error.message.includes('Email not confirmed')) {
-          showError("Email not verified", "Please check your email and click the verification link before logging in.")
+          toast({ title: "Email not verified", description: "Please check your email and click the verification link before logging in.", variant: "destructive" })
           // Redirect to verification page
           setTimeout(() => {
             window.location.href = "/auth/verify-email"
           }, 2000)
         } else if (error.message.includes('Invalid login credentials')) {
-          showError("Invalid credentials", "The email or password you entered is incorrect. Please try again.")
+          toast({ title: "Invalid credentials", description: "The email or password you entered is incorrect. Please try again.", variant: "destructive" })
         } else {
-          showError("Login failed", error.message)
+          toast({ title: "Login failed", description: error.message, variant: "destructive" })
         }
         return
       }
@@ -75,7 +77,7 @@ export default function LoginPage() {
       if (data.user) {
         // Check if user has verified their email
         if (!data.user.email_confirmed_at) {
-          showError("Email not verified", "Please check your email and click the verification link before logging in.")
+          toast({ title: "Email not verified", description: "Please check your email and click the verification link before logging in.", variant: "destructive" })
           // Store email for verification page
           sessionStorage.setItem("pending_verification", JSON.stringify({
             email: formData.email.toLowerCase().trim()
@@ -136,7 +138,7 @@ export default function LoginPage() {
 
               if (createError) {
                 console.error('Error creating profile during login:', createError.message || createError)
-                showError("Profile creation failed", "Error creating user profile. Please contact support.")
+                toast({ title: "Profile creation failed", description: "Error creating user profile. Please contact support.", variant: "destructive" })
                 return
               }
 
@@ -160,7 +162,7 @@ export default function LoginPage() {
               // Store user data in localStorage (for dashboard data)
               localStorage.setItem("skillconnect_user", JSON.stringify(createdProfile))
               
-              showSuccess("Login successful!", "Redirecting...")
+              toast({ title: "Login successful!", description: "Redirecting..." })
               
               // Add debugging
               console.log('Redirect URL:', redirectUrl)
@@ -189,17 +191,17 @@ export default function LoginPage() {
               
             } catch (error) {
               console.error('Error creating profile during login:', error instanceof Error ? error.message : error)
-              showError("Profile creation failed", "Error creating user profile. Please contact support.")
+              toast({ title: "Profile creation failed", description: "Error creating user profile. Please contact support.", variant: "destructive" })
               return
             }
           } else {
-            showError("Login failed", `Error fetching user profile: ${profileError.message || 'Unknown error'}`)
+            toast({ title: "Login failed", description: `Error fetching user profile: ${profileError.message || 'Unknown error'}`, variant: "destructive" })
             return
           }
         }
 
         if (!profile) {
-          showError("Profile not found", "User profile not found. Please contact support.")
+          toast({ title: "Profile not found", description: "User profile not found. Please contact support.", variant: "destructive" })
           return
         }
 
@@ -227,7 +229,7 @@ export default function LoginPage() {
         // Store user data in localStorage (for dashboard data)
         localStorage.setItem("skillconnect_user", JSON.stringify(profile))
         
-        showSuccess("Login successful!", "Redirecting...")
+        toast({ title: "Login successful!", description: "Redirecting..." })
         
         // Add debugging
         console.log('Redirect URL:', redirectUrl)
@@ -255,12 +257,12 @@ export default function LoginPage() {
       }
     } catch (error) {
       console.error('Login error:', error)
-      showError("Login failed", "An unexpected error occurred. Please try again.")
+      toast({ title: "Login failed", description: "An unexpected error occurred. Please try again.", variant: "destructive" })
     }
   }
 
   const handleGoogleLogin = async () => {
-    showLoading("Connecting to Google...", "Please wait while we authenticate with Google")
+    toast({ title: "Connecting to Google...", description: "Please wait while we authenticate with Google" })
 
     try {
       // Start Google OAuth flow with Supabase
@@ -277,24 +279,37 @@ export default function LoginPage() {
 
       if (error) {
         console.error('Google OAuth error:', error)
-        showError("Google Login Failed", error.message || "Failed to connect with Google. Please try again.")
+        toast({ title: "Google Login Failed", description: error.message || "Failed to connect with Google. Please try again.", variant: "destructive" })
         return
       }
 
-      // The user will be redirected to Google for authentication
-      // After successful authentication, they'll be redirected back to /auth/callback
-      console.log('Google OAuth initiated:', data)
+      if (data?.url) {
+        setOauthUrl(data.url)
+      }
       
     } catch (error) {
       console.error('Google login error:', error)
-      showError("Google Login Failed", "An unexpected error occurred. Please try again.")
+      toast({ title: "Google Login Failed", description: "An unexpected error occurred. Please try again.", variant: "destructive" })
     }
+  }
+
+  const handleOAuthSuccess = (data: any) => {
+    toast({ title: "Authentication successful!", description: "Redirecting..." })
+    // The callback page will handle the redirect
+  }
+
+  const handleOAuthError = (error: any) => {
+    console.error('OAuth error:', error)
+    toast({ title: "Authentication failed", description: error.message || "An error occurred during authentication", variant: "destructive" })
+    setOauthUrl(null)
+  }
+
+  const handleOAuthClose = () => {
+    setOauthUrl(null)
   }
 
   return (
     <div className="min-h-screen bg-light-gradient">
-      <StatusManager notifications={notifications} onRemove={removeNotification} />
-      
       <div className="section-simple flex items-center justify-center px-4">
         <div className="w-full max-w-md">
           {/* Welcome Section */}
@@ -435,8 +450,15 @@ export default function LoginPage() {
           </Card>
         </div>
       </div>
-
-      <Footer />
+      
+      {oauthUrl && (
+        <OAuthPopup
+          url={oauthUrl}
+          onClose={handleOAuthClose}
+          onSuccess={handleOAuthSuccess}
+          onError={handleOAuthError}
+        />
+      )}
     </div>
   )
 }

@@ -42,7 +42,7 @@ import {
   Save,
 } from "lucide-react"
 import Link from "next/link"
-import { useStatusManager, StatusManager } from "@/components/ui/status-notification"
+import { useToast } from "@/hooks/use-toast"
 import { SeekerGuard } from "@/components/admin-auth-guard"
 import { supabase } from "@/lib/supabaseClient"
 import { safeJsonParse } from "@/lib/utils"
@@ -80,7 +80,7 @@ export default function SeekerProfilePage() {
     education: [] as any[],
   })
   const [newSkill, setNewSkill] = useState("")
-  const { notifications, removeNotification, showSuccess, showError, showLoading } = useStatusManager()
+  const { toast } = useToast()
 
   // Get current user and fetch profile data
   useEffect(() => {
@@ -91,7 +91,7 @@ export default function SeekerProfilePage() {
         // Get user from localStorage with proper error handling
         const userData = localStorage.getItem("skillconnect_user")
         if (!userData) {
-          showError("User not found", "Please log in again")
+          toast({ title: "Error", description: "User not found", variant: "destructive" })
           return
         }
         
@@ -100,7 +100,7 @@ export default function SeekerProfilePage() {
           currentUser = JSON.parse(userData)
         } catch (parseError) {
           console.error('Error parsing user data from localStorage:', parseError)
-          showError("Invalid user data", "Please log in again")
+          toast({ title: "Error", description: "Invalid user data", variant: "destructive" })
           return
         }
         
@@ -162,14 +162,14 @@ export default function SeekerProfilePage() {
         }
       } catch (error) {
         console.error('Error fetching user profile:', error)
-        showError("Failed to load profile", "Please try refreshing the page")
+        toast({ title: "Error", description: "Failed to load profile", variant: "destructive" })
       } finally {
         setIsLoading(false)
       }
     }
 
     fetchUserProfile()
-  }, [showError])
+  }, [toast])
 
   const addSkill = () => {
     if (newSkill.trim() && !profile.skills.includes(newSkill.trim())) {
@@ -191,7 +191,7 @@ export default function SeekerProfilePage() {
     if (!user) return
 
     try {
-      showLoading("Saving profile changes...", "Please wait")
+      toast({ title: "Loading", description: "Saving profile changes...", variant: "loading" })
       
       const { error } = await supabase
         .from('profiles')
@@ -211,10 +211,10 @@ export default function SeekerProfilePage() {
       }
       
       setIsEditing(false)
-      showSuccess("Profile updated successfully!", "Your changes have been saved")
+      toast({ title: "Success", description: "Profile updated successfully!", variant: "success" })
     } catch (error) {
       console.error('Error saving profile:', error)
-      showError("Failed to save profile", "Please try again")
+      toast({ title: "Error", description: "Failed to save profile", variant: "destructive" })
     }
   }
 
@@ -235,7 +235,6 @@ export default function SeekerProfilePage() {
   return (
     <SeekerGuard>
       <div className="min-h-screen bg-light-gradient">
-        <StatusManager notifications={notifications} onRemove={removeNotification} />
         <SidebarProvider>
           <div className="flex min-h-screen w-full">
             <Sidebar className="border-r border-orange-200 bg-white">

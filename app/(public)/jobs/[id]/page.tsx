@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
-import { Footer } from "@/components/footer"
-import { ApplyPostNavbar } from "@/components/apply-post-navbar"
+
+import { JobDetailsNavbar } from '@/components/apply-post-navbar'
 import { GoogleMap } from "@/components/ui/map"
 import { 
   MapPin, 
@@ -27,10 +27,14 @@ import {
   CheckCircle,
   UserPlus,
   ExternalLink,
+  Bookmark as BookmarkFilled,
 } from "lucide-react"
 import Link from "next/link"
 import { JobsService, type Job } from "@/lib/jobsService"
 import { ApplicationsService } from "@/lib/applicationsService"
+import { saveJob, unsaveJob, getSavedJobs } from '@/lib/savedJobsService'
+import { useToast } from '@/components/ui/use-toast'
+import { ShareJobModal } from '@/components/ui/share-job-modal'
 
 export default function JobDetailPage() {
   const params = useParams()
@@ -41,10 +45,14 @@ export default function JobDetailPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [hasApplied, setHasApplied] = useState(false)
   const [currentUser, setCurrentUser] = useState<any>(null)
+  const { toast } = useToast()
+  const [isSaved, setIsSaved] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
 
   useEffect(() => {
     fetchJobDetails()
     checkUserSession()
+    checkIfSaved()
   }, [jobId])
 
   const fetchJobDetails = async () => {
@@ -79,6 +87,58 @@ export default function JobDetailPage() {
     }
   }
 
+  const checkIfSaved = async () => {
+    const session = localStorage.getItem('skillconnect_session')
+    if (session) {
+      const sessionData = JSON.parse(session)
+      if (sessionData.isLoggedIn) {
+        const savedIds = await getSavedJobs(sessionData.userId)
+        setIsSaved(savedIds.includes(jobId))
+      }
+    }
+  }
+
+  const handleSave = async () => {
+    const session = localStorage.getItem('skillconnect_session')
+    if (!session) {
+      toast({ title: 'Please log in to save jobs', variant: 'destructive' })
+      return
+    }
+    const sessionData = JSON.parse(session)
+    if (!sessionData.isLoggedIn) {
+      toast({ title: 'Please log in to save jobs', variant: 'destructive' })
+      return
+    }
+    if (isSaved) {
+      await unsaveJob(jobId, sessionData.userId)
+      setIsSaved(false)
+      toast({ title: 'Job removed from favorites' })
+    } else {
+      await saveJob(jobId, sessionData.userId)
+      setIsSaved(true)
+      toast({ title: 'Job saved to favorites' })
+    }
+  }
+
+  const handleShare = async () => {
+    const url = `${window.location.origin}/jobs/${jobId}`
+    if (navigator.share) {
+      try {
+        await navigator.share({ url })
+        toast({ title: 'Job link shared!' })
+      } catch {
+        // user cancelled
+      }
+    } else {
+      try {
+        await navigator.clipboard.writeText(url)
+        toast({ title: 'Job link copied to clipboard!' })
+      } catch {
+        toast({ title: 'Failed to copy link', variant: 'destructive' })
+      }
+    }
+  }
+
   const handleApplyNow = () => {
     if (!currentUser) {
       // User not logged in, redirect to signup
@@ -104,9 +164,9 @@ export default function JobDetailPage() {
 
   const getSalaryDisplay = (job: Job) => {
     if (job.salary_min && job.salary_max) {
-      return `KSh ${job.salary_min.toLocaleString()} - ${job.salary_max.toLocaleString()}`
+      return `KSHs ${job.salary_min.toLocaleString()} - ${job.salary_max.toLocaleString()}`
     } else if (job.salary_min) {
-      return `KSh ${job.salary_min.toLocaleString()}+`
+      return `KSHs ${job.salary_min.toLocaleString()}+`
     }
     return "Salary not specified"
   }
@@ -144,7 +204,7 @@ export default function JobDetailPage() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-white">
-        <ApplyPostNavbar backHref="/jobs" />
+        <JobDetailsNavbar />
         <div className="container mx-auto px-4 py-8">
           <div className="animate-pulse space-y-6">
             <div className="h-8 bg-gray-200 rounded w-1/4"></div>
@@ -157,7 +217,6 @@ export default function JobDetailPage() {
             </div>
           </div>
         </div>
-        <Footer />
       </div>
     )
   }
@@ -165,7 +224,7 @@ export default function JobDetailPage() {
   if (!job) {
     return (
       <div className="min-h-screen bg-white">
-        <ApplyPostNavbar backHref="/jobs" />
+        <JobDetailsNavbar />
         <div className="container mx-auto px-4 py-8 text-center">
           <Briefcase className="w-20 h-20 text-gray-300 mx-auto mb-6" />
           <h1 className="text-2xl font-bold text-gray-900 mb-3">Job Not Found</h1>
@@ -177,29 +236,18 @@ export default function JobDetailPage() {
             </Link>
           </Button>
         </div>
-        <Footer />
       </div>
     )
   }
 
   return (
     <div className="min-h-screen bg-white">
-      <ApplyPostNavbar backHref="/jobs" />
+      <JobDetailsNavbar />
       
       {/* Job Header */}
       <section className="bg-gradient-to-br from-orange-600 via-orange-500 to-orange-700 text-white py-12 sm:py-16">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center mb-6">
-            <Button 
-              variant="ghost" 
-              className="text-white hover:bg-white/20 mr-4"
-              asChild
-            >
-              <Link href="/jobs">
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Jobs
-              </Link>
-            </Button>
             <Badge className="bg-white/20 backdrop-blur-sm border border-white/30">
               <Clock className="w-3 h-3 mr-1" />
               Posted {getTimeAgo(job.created_at)}
@@ -247,12 +295,28 @@ export default function JobDetailPage() {
                 )}
               </Button>
               
-              <div className="flex gap-2">
-                <Button variant="outline" size="lg" className="border-white/30 text-white hover:bg-white/10">
-                  <Bookmark className="h-5 w-5" />
+              <div className="flex flex-row gap-2 mt-2">
+                <Button
+                  variant={isSaved ? 'default' : 'outline'}
+                  size="icon"
+                  aria-label={isSaved ? 'Unsave job' : 'Save job'}
+                  onClick={handleSave}
+                  className="rounded-full"
+                >
+                  {isSaved ? (
+                    <BookmarkFilled className="w-5 h-5 text-orange-600 fill-orange-600" />
+                  ) : (
+                    <Bookmark className="w-5 h-5 text-orange-600" />
+                  )}
                 </Button>
-                <Button variant="outline" size="lg" className="border-white/30 text-white hover:bg-white/10">
-                  <Share2 className="h-5 w-5" />
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label="Share job"
+                  onClick={() => setShareOpen(true)}
+                  className="rounded-full"
+                >
+                  <Share2 className="w-5 h-5 text-orange-600" />
                 </Button>
               </div>
             </div>
@@ -460,7 +524,14 @@ export default function JobDetailPage() {
         </div>
       </section>
 
-      <Footer />
+      <ShareJobModal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        jobTitle={job.title}
+        company={job.company}
+        url={`${typeof window !== 'undefined' ? window.location.origin : ''}/jobs/${job.id}`}
+      />
+
     </div>
   )
 } 

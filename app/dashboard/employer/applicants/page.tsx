@@ -28,6 +28,7 @@ import {
   Eye,
   Mail,
   Users,
+  Plus,
 } from "lucide-react"
 import {
   DropdownMenu,
@@ -70,6 +71,8 @@ import {
 import { EmployerGuard } from "@/components/admin-auth-guard"
 import { supabase } from "@/lib/supabaseClient"
 import { Logo } from "@/components/logo"
+import { updateApplicationStatus } from '@/lib/applicationActions'
+import { useToast } from '@/components/ui/use-toast'
 
 export default function EmployerApplicantsPage() {
   const [applicants, setApplicants] = useState([])
@@ -77,6 +80,7 @@ export default function EmployerApplicantsPage() {
   const [currentUser, setCurrentUser] = useState(null)
   const [searchQuery, setSearchQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState("all")
+  const { toast } = useToast()
 
   // Get current user on component mount
   useEffect(() => {
@@ -187,6 +191,16 @@ export default function EmployerApplicantsPage() {
     return matchesSearch && matchesStatus
   })
 
+  const handleStatusChange = async (applicationId: string, status: string) => {
+    try {
+      await updateApplicationStatus(applicationId, status)
+      toast({ title: `Applicant ${status}` })
+      fetchApplications() // Refresh list
+    } catch (err: any) {
+      toast({ title: 'Error updating status', description: err.message, variant: 'destructive' })
+    }
+  }
+
   return (
     <EmployerGuard>
       <div className="min-h-screen bg-light-gradient">
@@ -237,6 +251,17 @@ export default function EmployerApplicantsPage() {
                           <Link href="/dashboard/employer/applicants">
                             <Users className="w-5 h-5" />
                             <span>Applicants</span>
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                      <SidebarMenuItem>
+                        <SidebarMenuButton
+                          asChild
+                          className="text-slate-700 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition-all duration-200 font-medium"
+                        >
+                          <Link href="/dashboard/employer/jobs/post">
+                            <Plus className="w-5 h-5" />
+                            <span>Post Job</span>
                           </Link>
                         </SidebarMenuButton>
                       </SidebarMenuItem>
@@ -391,33 +416,8 @@ export default function EmployerApplicantsPage() {
                                 </Badge>
                               </TableCell>
                               <TableCell>
-                                <DropdownMenu>
-                                  <DropdownMenuTrigger asChild>
-                                    <Button
-                                      aria-haspopup="true"
-                                      size="icon"
-                                      variant="ghost"
-                                    >
-                                      <MoreHorizontal className="h-4 w-4" />
-                                      <span className="sr-only">Toggle menu</span>
-                                    </Button>
-                                  </DropdownMenuTrigger>
-                                  <DropdownMenuContent align="end">
-                                    <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                    <DropdownMenuItem>
-                                      <Eye className="h-4 w-4 mr-2" />
-                                      View Profile
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem>
-                                      <Mail className="h-4 w-4 mr-2" />
-                                      Contact Applicant
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem>
-                                      <FileDown className="h-4 w-4 mr-2" />
-                                      Download CV
-                                    </DropdownMenuItem>
-                                  </DropdownMenuContent>
-                                </DropdownMenu>
+                                <Button size="sm" variant="success" onClick={() => handleStatusChange(applicant.id, 'approved')}>Approve</Button>
+                                <Button size="sm" variant="destructive" onClick={() => handleStatusChange(applicant.id, 'rejected')} className="ml-2">Reject</Button>
                               </TableCell>
                             </TableRow>
                           ))}

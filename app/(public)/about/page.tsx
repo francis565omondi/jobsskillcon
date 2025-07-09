@@ -4,7 +4,7 @@ import React from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Footer } from "@/components/footer";
+
 import { GoogleMap } from "@/components/ui/map";
 import {
   Target,
@@ -286,7 +286,7 @@ export default function AboutOverviewPage() {
                         <Star key={i} className="w-6 h-6 text-yellow-400 fill-current" />
                       ))}
                     </div>
-                    <p className="text-gray-700 mb-6 italic text-lg leading-relaxed">
+                    <p className="text-gray-700 mb-6 text-lg leading-relaxed">
                       "{testimonial.content}"
                     </p>
                     <div>
@@ -404,8 +404,6 @@ export default function AboutOverviewPage() {
           </div>
         </div>
         </section>
-
-      <Footer />
     </div>
   );
 } 

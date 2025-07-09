@@ -2,7 +2,7 @@
 
 import { GoogleMap, JobLocationMap, CompanyLocationMap } from "@/components/ui/map"
 import { PublicNavbar } from "@/components/public-navbar"
-import { Footer } from "@/components/footer"
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { MapPin, Building, Briefcase } from "lucide-react"
 
@@ -126,8 +126,6 @@ export default function TestMapPage() {
           </div>
         </div>
       </div>
-
-      <Footer />
     </div>
   )
 } 

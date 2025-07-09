@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Footer } from "@/components/footer";
+
 import { Search, BookOpen, FileText, Users, ArrowRight, Clock, MapPin, Calendar } from "lucide-react";
 import Link from "next/link";
 
@@ -117,7 +117,6 @@ export default function CareerAdvicePage() {
           </div>
         </div>
       </section>
-      <Footer />
     </div>
   );
 } 

@@ -66,7 +66,7 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { EmployerGuard } from "@/components/admin-auth-guard"
-import { useStatusManager, StatusManager } from "@/components/ui/status-notification"
+import { useToast } from "@/hooks/use-toast"
 import { Logo } from "@/components/logo"
 import { supabase } from "@/lib/supabaseClient"
 
@@ -119,7 +119,7 @@ function SettingsPageContent() {
   const [showNewPassword, setShowNewPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   
-  const { notifications: statusNotifications, removeNotification, showSuccess, showError, showLoading } = useStatusManager()
+  const { toast } = useToast()
 
   // Account Information State
   const [accountInfo, setAccountInfo] = useState({
@@ -170,7 +170,7 @@ function SettingsPageContent() {
   useEffect(() => {
     const loadUserData = async () => {
       try {
-        showLoading("Loading settings...", "Please wait")
+        toast({ title: "Loading settings...", description: "Please wait" })
         
         const userData = getUserData()
         if (userData) {
@@ -188,14 +188,14 @@ function SettingsPageContent() {
           setCompanyImage(userData.company_image || null)
         }
         
-        showSuccess("Settings loaded successfully")
+        toast({ title: "Settings loaded successfully", description: "Settings loaded successfully" })
       } catch (error) {
-        showError("Failed to load settings", "Please refresh the page")
+        toast({ title: "Failed to load settings", description: "Please refresh the page" })
       }
     }
 
     loadUserData()
-  }, [showLoading, showSuccess, showError])
+  }, [toast])
 
   // Debug useEffect to track companyImage state changes
   useEffect(() => {
@@ -230,16 +230,16 @@ function SettingsPageContent() {
       
       if (error) {
         console.error('Storage bucket test failed:', error)
-        showError("Storage Test Failed", `Cannot access storage bucket: ${error.message}`)
+        toast({ title: "Storage Test Failed", description: `Cannot access storage bucket: ${error.message}`, variant: "destructive" })
         return false
       } else {
         console.log('Storage bucket test successful:', files)
-        showSuccess("Storage Test", "Storage bucket is accessible!")
+        toast({ title: "Storage Test", description: "Storage bucket is accessible!" })
         return true
       }
     } catch (error) {
       console.error('Storage test error:', error)
-      showError("Storage Test Error", "Failed to test storage bucket")
+      toast({ title: "Storage Test Error", description: "Failed to test storage bucket", variant: "destructive" })
       return false
     }
   }
@@ -251,19 +251,19 @@ function SettingsPageContent() {
 
     const userData = getUserData()
     if (!userData?.id) {
-      showError("User not found", "Please refresh the page and try again")
+      toast({ title: "User not found", description: "Please refresh the page and try again" })
       return
     }
 
     // Validate file
     if (file.size > 5 * 1024 * 1024) { // 5MB limit
-      showError("File too large", "Please select an image smaller than 5MB")
+      toast({ title: "File too large", description: "Please select an image smaller than 5MB" })
       return
     }
 
     const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
     if (!allowedTypes.includes(file.type)) {
-      showError("Invalid file type", "Please select a JPEG, PNG, GIF, or WebP image")
+      toast({ title: "Invalid file type", description: "Please select a JPEG, PNG, GIF, or WebP image" })
       return
     }
 
@@ -346,7 +346,7 @@ function SettingsPageContent() {
       localStorage.setItem("skillconnect_user", JSON.stringify(updatedUserData))
       console.log('localStorage updated')
       
-      showSuccess("Company logo uploaded successfully!")
+      toast({ title: "Company logo uploaded successfully", description: "Company logo uploaded successfully!" })
       
       // Force re-render
       setTimeout(() => {
@@ -357,7 +357,7 @@ function SettingsPageContent() {
     } catch (error) {
       console.error('Error in image upload:', error)
       const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred'
-      showError("Failed to upload image", errorMessage)
+      toast({ title: "Failed to upload image", description: errorMessage })
     } finally {
       setUploading(false)
     }
@@ -367,11 +367,11 @@ function SettingsPageContent() {
   const handleAccountUpdate = async () => {
     const userData = getUserData()
     if (!userData?.id) {
-      showError("User not found", "Please refresh the page and try again")
+      toast({ title: "User not found", description: "Please refresh the page and try again" })
       return
     }
 
-    showLoading("Updating account information...", "Please wait")
+    toast({ title: "Updating account information...", description: "Please wait" })
 
     try {
       // Update database
@@ -416,26 +416,26 @@ function SettingsPageContent() {
       
       localStorage.setItem("skillconnect_user", JSON.stringify(updatedUserData))
       
-      showSuccess("Account information updated successfully!")
+      toast({ title: "Account information updated successfully", description: "Account information updated successfully!" })
     } catch (error) {
       console.error('Error updating account:', error)
-      showError("Update failed", "Please try again")
+      toast({ title: "Update failed", description: "Please try again" })
     }
   }
 
   // Handle password change
   const handlePasswordChange = async () => {
     if (passwordData.newPassword !== passwordData.confirmPassword) {
-      showError("Passwords do not match", "Please ensure both passwords are identical")
+      toast({ title: "Passwords do not match", description: "Please ensure both passwords are identical" })
       return
     }
 
     if (!passwordValidation.isValid) {
-      showError("Password is too weak", "Please ensure your password meets all requirements")
+      toast({ title: "Password is too weak", description: "Please ensure your password meets all requirements" })
       return
     }
 
-    showLoading("Updating password...", "Please wait")
+    toast({ title: "Updating password...", description: "Please wait" })
 
     const result = await simulateApiCall(() => {
       const userData = getUserData()
@@ -453,20 +453,20 @@ function SettingsPageContent() {
     }, 1500)
 
     if (result.status === "success") {
-      showSuccess("Password updated successfully!")
+      toast({ title: "Password updated successfully", description: "Password updated successfully!" })
       setPasswordData({
         currentPassword: "",
         newPassword: "",
         confirmPassword: "",
       })
     } else {
-      showError("Password update failed", result.message)
+      toast({ title: "Password update failed", description: result.message })
     }
   }
 
   // Handle notification settings update
   const handleNotificationUpdate = async () => {
-    showLoading("Updating notification settings...", "Please wait")
+    toast({ title: "Updating notification settings...", description: "Please wait" })
 
     const result = await simulateApiCall(() => {
       localStorage.setItem("skillconnect_employer_notifications", JSON.stringify(notificationSettings))
@@ -474,15 +474,15 @@ function SettingsPageContent() {
     }, 1000)
 
     if (result.status === "success") {
-      showSuccess("Notification settings updated successfully!")
+      toast({ title: "Notification settings updated successfully", description: "Notification settings updated successfully!" })
     } else {
-      showError("Update failed", result.message)
+      toast({ title: "Update failed", description: result.message })
     }
   }
 
   // Handle privacy settings update
   const handlePrivacyUpdate = async () => {
-    showLoading("Updating privacy settings...", "Please wait")
+    toast({ title: "Updating privacy settings...", description: "Please wait" })
 
     const result = await simulateApiCall(() => {
       localStorage.setItem("skillconnect_employer_privacy", JSON.stringify(privacy))
@@ -490,15 +490,15 @@ function SettingsPageContent() {
     }, 1000)
 
     if (result.status === "success") {
-      showSuccess("Privacy settings updated successfully!")
+      toast({ title: "Privacy settings updated successfully", description: "Privacy settings updated successfully!" })
     } else {
-      showError("Update failed", result.message)
+      toast({ title: "Update failed", description: result.message })
     }
   }
 
   // Handle account deactivation
   const handleAccountDeactivation = async () => {
-    showLoading("Deactivating account...", "This may take a moment")
+    toast({ title: "Deactivating account...", description: "This may take a moment" })
 
     const result = await simulateApiCall(() => {
       clearUserSession()
@@ -506,12 +506,12 @@ function SettingsPageContent() {
     }, 2000)
 
     if (result.status === "success") {
-      showSuccess("Account deactivated successfully", "Redirecting to home page...")
+      toast({ title: "Account deactivated successfully", description: "Redirecting to home page..." })
       setTimeout(() => {
         window.location.href = "/"
       }, 2000)
     } else {
-      showError("Deactivation failed", result.message)
+      toast({ title: "Deactivation failed", description: result.message })
     }
   }
 
@@ -1121,192 +1121,188 @@ function SettingsPageContent() {
 
   return (
     <div className="min-h-screen bg-light-gradient">
-      <StatusManager notifications={statusNotifications} onRemove={removeNotification} />
-      
-      <SidebarProvider>
-        <div className="flex min-h-screen w-full">
-          <Sidebar className="border-r border-orange-200 bg-white">
-            <SidebarHeader>
-              <div className="px-4 py-4">
-                <Logo showTagline={false} />
+      <div className="flex min-h-screen w-full">
+        <Sidebar className="border-r border-orange-200 bg-white">
+          <SidebarHeader>
+            <div className="px-4 py-4">
+              <Logo showTagline={false} />
+            </div>
+          </SidebarHeader>
+
+          <SidebarContent>
+            <SidebarGroup>
+              <SidebarGroupLabel className="text-slate-600 font-semibold uppercase tracking-wide text-xs">
+                Main Menu
+              </SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      asChild
+                      className="text-slate-700 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition-all duration-200 font-medium"
+                    >
+                      <Link href="/dashboard/employer">
+                        <Home className="w-5 h-5" />
+                        <span className="font-medium">Dashboard</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      asChild
+                      className="text-slate-700 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition-all duration-200 font-medium"
+                    >
+                      <Link href="/dashboard/employer/jobs">
+                        <Briefcase className="w-5 h-5" />
+                        <span className="font-medium">Posted Jobs</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      asChild
+                      className="text-slate-700 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition-all duration-200 font-medium"
+                    >
+                      <Link href="/dashboard/employer/applicants">
+                        <Users className="w-5 h-5" />
+                        <span className="font-medium">Applicants</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      asChild
+                      className="text-slate-700 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition-all duration-200 font-medium"
+                    >
+                      <Link href="/dashboard/employer/profile">
+                        <User className="w-5 h-5" />
+                        <span className="font-medium">Company Profile</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+
+            <SidebarGroup>
+              <SidebarGroupLabel className="text-slate-600 font-semibold uppercase tracking-wide text-xs">
+                Account
+              </SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      asChild
+                      isActive
+                      className="text-slate-700 hover:text-orange-600 hover:bg-orange-50 data-[active=true]:bg-orange-100 data-[active=true]:text-orange-600 data-[active=true]:shadow-sm rounded-xl transition-all duration-200 font-medium"
+                    >
+                      <Link href="/dashboard/employer/settings">
+                        <Settings className="w-5 h-5" />
+                        <span>Settings</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      asChild
+                      className="text-slate-700 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition-all duration-200 font-medium"
+                    >
+                      <Link href="/dashboard/employer/notifications">
+                        <Bell className="w-5 h-5" />
+                        <span>Notifications</span>
+                        <Badge className="ml-auto bg-orange-500 text-white border-0 rounded-full text-xs">2</Badge>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          </SidebarContent>
+
+          <SidebarFooter>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  className="text-slate-700 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition-all duration-200 font-medium"
+                  onClick={() => {
+                    clearUserSession()
+                    window.location.href = "/auth/login"
+                  }}
+                >
+                  <div>
+                    <LogOut className="w-5 h-5" />
+                    <span>Sign Out</span>
+                  </div>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarFooter>
+        </Sidebar>
+
+        <SidebarInset className="bg-transparent">
+          <main className="flex-1 space-y-8 p-6 scroll-simple">
+            <div className="grid gap-8 lg:grid-cols-3">
+              {/* Left Column: Navigation */}
+              <div className="lg:col-span-1">
+                <Card className="simple-card">
+                  <CardHeader>
+                    <CardTitle>Account Settings</CardTitle>
+                    <CardDescription>Manage your account, privacy, and notifications.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    <Button 
+                      variant={activeSection === "account" ? "default" : "ghost"} 
+                      className={`w-full justify-start ${activeSection === "account" ? "bg-orange-100 text-orange-700" : ""}`}
+                      onClick={() => setActiveSection("account")}
+                    >
+                      <Building className="w-4 h-4 mr-2" />
+                      Company Information
+                    </Button>
+                    <Button 
+                      variant={activeSection === "password" ? "default" : "ghost"} 
+                      className={`w-full justify-start ${activeSection === "password" ? "bg-orange-100 text-orange-700" : ""}`}
+                      onClick={() => setActiveSection("password")}
+                    >
+                      <Lock className="w-4 h-4 mr-2" />
+                      Password
+                    </Button>
+                    <Button 
+                      variant={activeSection === "notifications" ? "default" : "ghost"} 
+                      className={`w-full justify-start ${activeSection === "notifications" ? "bg-orange-100 text-orange-700" : ""}`}
+                      onClick={() => setActiveSection("notifications")}
+                    >
+                      <Bell className="w-4 h-4 mr-2" />
+                      Notifications
+                    </Button>
+                    <Button 
+                      variant={activeSection === "privacy" ? "default" : "ghost"} 
+                      className={`w-full justify-start ${activeSection === "privacy" ? "bg-orange-100 text-orange-700" : ""}`}
+                      onClick={() => setActiveSection("privacy")}
+                    >
+                      <Shield className="w-4 h-4 mr-2" />
+                      Privacy
+                    </Button>
+                    <Button 
+                      variant={activeSection === "deactivate" ? "default" : "ghost"} 
+                      className={`w-full justify-start ${activeSection === "deactivate" ? "bg-red-100 text-red-700" : "text-red-600 hover:text-red-700"}`}
+                      onClick={() => setActiveSection("deactivate")}
+                    >
+                      <Trash2 className="w-4 h-4 mr-2" />
+                      Deactivate Account
+                    </Button>
+                  </CardContent>
+                </Card>
               </div>
-            </SidebarHeader>
 
-            <SidebarContent>
-              <SidebarGroup>
-                <SidebarGroupLabel className="text-slate-600 font-semibold uppercase tracking-wide text-xs">
-                  Main Menu
-                </SidebarGroupLabel>
-                <SidebarGroupContent>
-                  <SidebarMenu>
-                    <SidebarMenuItem>
-                      <SidebarMenuButton
-                        asChild
-                        className="text-slate-700 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition-all duration-200 font-medium"
-                      >
-                        <Link href="/dashboard/employer">
-                          <Home className="w-5 h-5" />
-                          <span className="font-medium">Dashboard</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                    <SidebarMenuItem>
-                      <SidebarMenuButton
-                        asChild
-                        className="text-slate-700 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition-all duration-200 font-medium"
-                      >
-                        <Link href="/dashboard/employer/jobs">
-                          <Briefcase className="w-5 h-5" />
-                          <span className="font-medium">Posted Jobs</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                    <SidebarMenuItem>
-                      <SidebarMenuButton
-                        asChild
-                        className="text-slate-700 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition-all duration-200 font-medium"
-                      >
-                        <Link href="/dashboard/employer/applicants">
-                          <Users className="w-5 h-5" />
-                          <span className="font-medium">Applicants</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                    <SidebarMenuItem>
-                      <SidebarMenuButton
-                        asChild
-                        className="text-slate-700 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition-all duration-200 font-medium"
-                      >
-                        <Link href="/dashboard/employer/profile">
-                          <User className="w-5 h-5" />
-                          <span className="font-medium">Company Profile</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              </SidebarGroup>
-
-              <SidebarGroup>
-                <SidebarGroupLabel className="text-slate-600 font-semibold uppercase tracking-wide text-xs">
-                  Account
-                </SidebarGroupLabel>
-                <SidebarGroupContent>
-                  <SidebarMenu>
-                    <SidebarMenuItem>
-                      <SidebarMenuButton
-                        asChild
-                        isActive
-                        className="text-slate-700 hover:text-orange-600 hover:bg-orange-50 data-[active=true]:bg-orange-100 data-[active=true]:text-orange-600 data-[active=true]:shadow-sm rounded-xl transition-all duration-200 font-medium"
-                      >
-                        <Link href="/dashboard/employer/settings">
-                          <Settings className="w-5 h-5" />
-                          <span>Settings</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                    <SidebarMenuItem>
-                      <SidebarMenuButton
-                        asChild
-                        className="text-slate-700 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition-all duration-200 font-medium"
-                      >
-                        <Link href="/dashboard/employer/notifications">
-                          <Bell className="w-5 h-5" />
-                          <span>Notifications</span>
-                          <Badge className="ml-auto bg-orange-500 text-white border-0 rounded-full text-xs">2</Badge>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              </SidebarGroup>
-            </SidebarContent>
-
-            <SidebarFooter>
-              <SidebarMenu>
-                <SidebarMenuItem>
-                  <SidebarMenuButton
-                    asChild
-                    className="text-slate-700 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition-all duration-200 font-medium"
-                    onClick={() => {
-                      clearUserSession()
-                      window.location.href = "/auth/login"
-                    }}
-                  >
-                    <div>
-                      <LogOut className="w-5 h-5" />
-                      <span>Sign Out</span>
-                    </div>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              </SidebarMenu>
-            </SidebarFooter>
-          </Sidebar>
-
-          <SidebarInset className="bg-transparent">
-            <main className="flex-1 space-y-8 p-6 scroll-simple">
-              <div className="grid gap-8 lg:grid-cols-3">
-                {/* Left Column: Navigation */}
-                <div className="lg:col-span-1">
-                  <Card className="simple-card">
-                    <CardHeader>
-                      <CardTitle>Account Settings</CardTitle>
-                      <CardDescription>Manage your account, privacy, and notifications.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-2">
-                      <Button 
-                        variant={activeSection === "account" ? "default" : "ghost"} 
-                        className={`w-full justify-start ${activeSection === "account" ? "bg-orange-100 text-orange-700" : ""}`}
-                        onClick={() => setActiveSection("account")}
-                      >
-                        <Building className="w-4 h-4 mr-2" />
-                        Company Information
-                      </Button>
-                      <Button 
-                        variant={activeSection === "password" ? "default" : "ghost"} 
-                        className={`w-full justify-start ${activeSection === "password" ? "bg-orange-100 text-orange-700" : ""}`}
-                        onClick={() => setActiveSection("password")}
-                      >
-                        <Lock className="w-4 h-4 mr-2" />
-                        Password
-                      </Button>
-                      <Button 
-                        variant={activeSection === "notifications" ? "default" : "ghost"} 
-                        className={`w-full justify-start ${activeSection === "notifications" ? "bg-orange-100 text-orange-700" : ""}`}
-                        onClick={() => setActiveSection("notifications")}
-                      >
-                        <Bell className="w-4 h-4 mr-2" />
-                        Notifications
-                      </Button>
-                      <Button 
-                        variant={activeSection === "privacy" ? "default" : "ghost"} 
-                        className={`w-full justify-start ${activeSection === "privacy" ? "bg-orange-100 text-orange-700" : ""}`}
-                        onClick={() => setActiveSection("privacy")}
-                      >
-                        <Shield className="w-4 h-4 mr-2" />
-                        Privacy
-                      </Button>
-                      <Button 
-                        variant={activeSection === "deactivate" ? "default" : "ghost"} 
-                        className={`w-full justify-start ${activeSection === "deactivate" ? "bg-red-100 text-red-700" : "text-red-600 hover:text-red-700"}`}
-                        onClick={() => setActiveSection("deactivate")}
-                      >
-                        <Trash2 className="w-4 h-4 mr-2" />
-                        Deactivate Account
-                      </Button>
-                    </CardContent>
-                  </Card>
-                </div>
-
-                {/* Right Column: Settings Details */}
-                <div className="lg:col-span-2">
-                  {renderSection()}
-                </div>
+              {/* Right Column: Settings Details */}
+              <div className="lg:col-span-2">
+                {renderSection()}
               </div>
-            </main>
-          </SidebarInset>
-        </div>
-      </SidebarProvider>
+            </div>
+          </main>
+        </SidebarInset>
+      </div>
     </div>
   )
 }

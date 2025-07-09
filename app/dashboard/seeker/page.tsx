@@ -39,7 +39,9 @@ import { supabase } from "@/lib/supabaseClient"
 import { AIServices } from "@/lib/aiServices"
 import { SeekerGuard } from "@/components/admin-auth-guard"
 import { Logo } from "@/components/logo"
-import { useStatusManager, StatusManager } from "@/components/ui/status-notification"
+import { Footer } from "@/components/footer"
+import { useToast } from "@/hooks/use-toast"
+import { DataDeletionService } from "@/lib/dataDeletionService"
 
 interface SeekerStats {
   totalApplications: number
@@ -125,8 +127,9 @@ export default function SeekerDashboard() {
   const [selectedApplication, setSelectedApplication] = useState<JobApplication | null>(null)
   const [showApplicationModal, setShowApplicationModal] = useState(false)
   const [recentActivities, setRecentActivities] = useState<any[]>([])
+  const [deletionRequests, setDeletionRequests] = useState<any[]>([])
 
-  const { notifications: statusNotifications, removeNotification, showSuccess, showError, showLoading } = useStatusManager()
+  const { toast } = useToast()
 
   useEffect(() => {
     loadDashboardData()
@@ -142,11 +145,12 @@ export default function SeekerDashboard() {
         loadRecommendedJobs(),
         loadNotifications(),
         loadStats(),
-        loadRecentActivities()
+        loadRecentActivities(),
+        loadDeletionRequests()
       ])
     } catch (error) {
       console.error('Error loading dashboard data:', error)
-      showError("Failed to load dashboard", "Please refresh the page and try again")
+      toast({ title: "Error", description: "Failed to load dashboard: Please refresh the page and try again", variant: "destructive" })
     } finally {
       setIsLoading(false)
     }
@@ -156,7 +160,7 @@ export default function SeekerDashboard() {
     try {
       const userData = localStorage.getItem("skillconnect_user")
       if (!userData) {
-        showError("User not found", "Please log in again")
+        toast({ title: "Error", description: "User not found: Please log in again", variant: "destructive" })
         return
       }
 
@@ -202,7 +206,9 @@ export default function SeekerDashboard() {
         last_updated: new Date(app.updated_at || app.created_at).toLocaleDateString(),
         match_score: app.match_score || 0,
         salary_range: app.jobs?.salary_min && app.jobs?.salary_max 
-        ? `$${app.jobs.salary_min.toLocaleString()} - $${app.jobs.salary_max.toLocaleString()}`
+          ? `KSHs ${app.jobs.salary_min.toLocaleString()} - ${app.jobs.salary_max.toLocaleString()}`
+          : app.jobs?.salary_min
+          ? `KSHs ${app.jobs.salary_min.toLocaleString()}+`
           : undefined,
         job_type: app.jobs?.type || 'full-time'
       }))
@@ -215,62 +221,26 @@ export default function SeekerDashboard() {
 
   const loadRecommendedJobs = async () => {
     try {
-      const { data: jobs, error } = await supabase
-        .from('jobs')
-        .select('*')
-        .eq('status', 'active')
-        .order('created_at', { ascending: false })
-        .limit(10)
-
-      if (error) throw error
-
-      // Calculate match scores using AI
-      const jobsWithScores = await Promise.all(
-        (jobs || []).map(async (job) => {
-      let matchScore = 70 // Base score
-      
-      if (userProfile?.skills && job.requirements) {
-        try {
-          const userSkills = Array.isArray(userProfile.skills) ? userProfile.skills : JSON.parse(userProfile.skills || '[]')
-          const jobRequirements = Array.isArray(job.requirements) ? job.requirements : JSON.parse(job.requirements || '[]')
-          
-          const matchingSkills = userSkills.filter((skill: string) => 
-            jobRequirements.some((req: string) => 
-              req.toLowerCase().includes(skill.toLowerCase()) || 
-              skill.toLowerCase().includes(req.toLowerCase())
-            )
-          )
-          
-          if (userSkills.length > 0) {
-            matchScore = Math.min(95, 70 + (matchingSkills.length / userSkills.length) * 25)
-          }
-        } catch (error) {
-          console.error('Error calculating match score:', error)
-        }
-      }
-      
-      return {
-        id: job.id,
-        title: job.title,
-        company: job.company,
-        location: job.location,
-            salary_range: job.salary_min && job.salary_max 
-          ? `$${job.salary_min.toLocaleString()} - $${job.salary_max.toLocaleString()}`
-              : undefined,
-            job_type: job.type,
-            match_score: Math.round(matchScore),
-            requirements: Array.isArray(job.requirements) ? job.requirements : JSON.parse(job.requirements || '[]'),
-            description: job.description,
-            posted_date: new Date(job.created_at).toLocaleDateString()
-          }
-        })
-      )
-
-      // Sort by match score and take top 6
-      const sortedJobs = jobsWithScores.sort((a, b) => b.match_score - a.match_score).slice(0, 6)
-      setRecommendedJobs(sortedJobs)
-  } catch (error) {
-      console.error('Error loading recommended jobs:', error)
+      if (!userProfile) return;
+      // Prepare profile data for API
+      const profilePayload = {
+        skills: userProfile.skills || [],
+        experience: userProfile.experience || '',
+        resume: userProfile.resume_url || '', // You may want to fetch and include resume text if available
+        bio: userProfile.bio || '',
+        education: userProfile.education || '',
+        location: userProfile.location || '',
+      };
+      const response = await fetch('/api/job-matching', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profile: profilePayload })
+      });
+      if (!response.ok) throw new Error('Failed to fetch job recommendations');
+      const data = await response.json();
+      setRecommendedJobs((data.jobs || []).slice(0, 6));
+    } catch (error) {
+      console.error('Error loading recommended jobs:', error);
     }
   }
 
@@ -360,6 +330,21 @@ export default function SeekerDashboard() {
     }
   }
 
+  const loadDeletionRequests = async () => {
+    try {
+      const userData = localStorage.getItem("skillconnect_user")
+      if (!userData) return
+
+      const user = JSON.parse(userData)
+      const requests = await DataDeletionService.getUserDeletionRequests(user.id)
+      setDeletionRequests(requests)
+    } catch (error) {
+      console.error('Error loading deletion requests:', error)
+      // Set empty array to prevent undefined errors
+      setDeletionRequests([])
+    }
+  }
+
   const setupRealTimeSubscriptions = () => {
     const userData = localStorage.getItem("skillconnect_user")
     if (!userData) return
@@ -419,7 +404,7 @@ export default function SeekerDashboard() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'pending': return 'bg-yellow-100 text-yellow-800'
+      case 'pending': return 'bg-gray-100 text-gray-800'
       case 'shortlisted': return 'bg-blue-100 text-blue-800'
       case 'interviewed': return 'bg-purple-100 text-purple-800'
       case 'accepted': return 'bg-green-100 text-green-800'
@@ -450,7 +435,6 @@ export default function SeekerDashboard() {
   return (
     <SeekerGuard>
     <div className="min-h-screen bg-light-gradient">
-        <StatusManager notifications={statusNotifications} onRemove={removeNotification} />
         
       <SidebarProvider>
         <div className="flex min-h-screen w-full">
@@ -774,7 +758,82 @@ export default function SeekerDashboard() {
                   </div>
                 </CardContent>
               </Card>
+
+              {/* Data Deletion Requests */}
+              <Card className="simple-card mt-6">
+                <CardHeader>
+                  <CardTitle className="text-slate-900 flex items-center justify-between">
+                    <span className="flex items-center">
+                      <Trash className="w-5 h-5 mr-2 text-red-600" />
+                      Data Deletion Requests
+                    </span>
+                    <Button variant="outline" size="sm" asChild>
+                      <Link href="/data-deletion">
+                        <FileText className="w-4 h-4 mr-2" />
+                        Request Deletion
+                      </Link>
+                    </Button>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {deletionRequests.map((request) => (
+                      <div key={request.id} className="flex items-center justify-between p-3 border rounded-lg hover:bg-slate-50">
+                        <div className="flex-1">
+                          <h4 className="font-medium text-slate-900">Deletion Request #{request.id.slice(0, 8)}</h4>
+                          <p className="text-sm text-slate-600">{request.reason}</p>
+                          <div className="flex items-center space-x-2 mt-1">
+                            <Badge className={getStatusColor(request.status)}>
+                              {request.status}
+                            </Badge>
+                            <span className="text-xs text-slate-500">
+                              {new Date(request.created_at).toLocaleDateString()}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-sm text-slate-600">
+                            {request.backup_data_requested ? 'Backup requested' : 'No backup'}
+                          </div>
+                          {request.status === 'pending' && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                const result = DataDeletionService.cancelDeletionRequest(request.id, userProfile?.id || '')
+                                if (result) {
+                                  toast({
+                                    title: "Request Cancelled",
+                                    description: "Your deletion request has been cancelled",
+                                  })
+                                  loadDeletionRequests()
+                                }
+                              }}
+                            >
+                              Cancel
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                    {deletionRequests.length === 0 && (
+                      <div className="text-center py-8 text-slate-500">
+                        <Trash className="w-12 h-12 mx-auto mb-4 text-slate-300" />
+                        <p>No deletion requests</p>
+                        <p className="text-sm">You can request data deletion if needed</p>
+                        <Button className="mt-4" asChild>
+                          <Link href="/data-deletion">
+                            Request Data Deletion
+                          </Link>
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
                 </main>
+                {/* Footer inside SidebarInset to extend behind sidebar */}
+                <Footer variant="dashboard" userRole="seeker" />
               </div>
             </SidebarInset>
           </div>

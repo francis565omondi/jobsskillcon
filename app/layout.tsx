@@ -4,6 +4,7 @@ import type { Viewport } from "next"
 import { Inter } from "next/font/google"
 import "./globals.css"
 import Script from "next/script"
+import { Toaster } from "@/components/ui/toaster"
 
 const inter = Inter({ 
   subsets: ["latin"],
@@ -153,6 +154,7 @@ export default function RootLayout({
         {/* Removed ld+json script due to CSP issues */}
       </head>
       <body className={`${inter.className} antialiased`}>
+        <Toaster />
           <div className="min-h-screen bg-background">
             {children}
           </div>

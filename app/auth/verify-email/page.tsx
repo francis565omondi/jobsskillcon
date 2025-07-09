@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Mail, CheckCircle, AlertCircle, RefreshCw, ArrowLeft } from "lucide-react"
 import Link from "next/link"
-import { Footer } from "@/components/footer"
+
 import { useStatusManager, StatusManager } from "@/components/ui/status-notification"
 import { supabase } from "@/lib/supabaseClient"
 import { Logo } from "@/components/logo"
@@ -221,8 +221,6 @@ export default function VerifyEmailPage() {
             </Card>
           </div>
         </div>
-        
-        <Footer />
       </div>
     )
   }
@@ -261,8 +259,6 @@ export default function VerifyEmailPage() {
             </Card>
           </div>
         </div>
-
-        <Footer />
       </div>
     )
   }
@@ -338,8 +334,6 @@ export default function VerifyEmailPage() {
           </Card>
         </div>
       </div>
-
-      <Footer />
     </div>
   )
 } 
