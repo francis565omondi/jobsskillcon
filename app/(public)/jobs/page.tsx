@@ -299,28 +299,6 @@ export default function JobsPage() {
             <p className="text-lg sm:text-xl md:text-2xl mb-8 sm:mb-10 text-orange-100 leading-relaxed max-w-3xl mx-auto font-medium">
               Browse thousands of opportunities and find the perfect match for your skills and career goals.
             </p>
-            {/* Search Bar */}
-            <div className="max-w-3xl mx-auto">
-              <form className="flex flex-col sm:flex-row items-stretch gap-3 bg-white/95 rounded-2xl shadow-xl p-2 sm:p-3 md:p-4 backdrop-blur-sm border border-orange-100">
-                <div className="relative flex-1">
-                  <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-                  <Input
-                    placeholder="Search jobs, companies, or keywords..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-12 bg-transparent border-0 text-gray-900 placeholder-gray-500 rounded-xl py-4 text-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
-                  />
-                </div>
-                <Button
-                  type="submit"
-                  className="bg-orange-600 hover:bg-orange-700 text-white rounded-xl px-6 py-4 text-lg font-semibold flex items-center gap-2 shadow-md transition-all duration-200"
-                  onClick={e => { e.preventDefault(); /* trigger search/filter if needed */ }}
-                >
-                  <Search className="h-5 w-5 mr-1" />
-                  Search
-                </Button>
-              </form>
-            </div>
           </div>
         </div>
       </section>
@@ -446,7 +424,7 @@ export default function JobsPage() {
 
             {/* Jobs List */}
             <div className="lg:w-3/4">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
+              <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
                 <div>
                   <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">
                     {filteredJobs.length} Jobs Found
@@ -455,6 +433,27 @@ export default function JobsPage() {
                     Showing {displayedJobs.length} of {filteredJobs.length} jobs
                   </p>
                 </div>
+                <form className="flex flex-col sm:flex-row items-stretch gap-3 bg-white rounded-2xl shadow p-2 sm:p-3 md:p-4 border border-orange-100 max-w-xl w-full md:w-auto"
+                  style={{ minWidth: 0 }}
+                >
+                  <div className="relative flex-1 min-w-0">
+                    <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                    <Input
+                      placeholder="Search jobs, companies, or keywords..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="pl-12 bg-transparent border-0 text-gray-900 placeholder-gray-500 rounded-xl py-4 text-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    className="bg-orange-600 hover:bg-orange-700 text-white rounded-xl px-6 py-4 text-lg font-semibold flex items-center gap-2 shadow-md transition-all duration-200"
+                    onClick={e => { e.preventDefault(); /* trigger search/filter if needed */ }}
+                  >
+                    <Search className="h-5 w-5 mr-1" />
+                    Search
+                  </Button>
+                </form>
               </div>
 
               {isLoading ? (
